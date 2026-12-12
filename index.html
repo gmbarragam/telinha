@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telinha</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #17181c; --panel: #202127; --tile: #0e0f12; --line: #2c2e36;
+    --fg: #ecedf1; --mut: #8d909c; --acc: #7c5cff; --talk: #3ddc97; --bad: #f2545b;
+    --r: 12px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); height: 100dvh; overflow: hidden; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; background: none; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* Entrada */
+  #lobby { height: 100%; display: grid; place-items: center; padding: 1rem; }
+  .entry { width: min(380px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 2rem; display: grid; gap: 1rem; }
+  .entry h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.02em; }
+  .entry p { margin: 0; color: var(--mut); }
+  .entry label { display: grid; gap: .35rem; font-size: .85rem; color: var(--mut); }
+  .entry input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .7rem .8rem; outline: none; }
+  .entry input:focus { border-color: var(--acc); }
+  .entry .pick > button { color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; width: 100%; }
+  .entry .secondary { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .65rem 1rem; }
+  .entry .secondary:hover { border-color: var(--acc); }
+  #devices:not([hidden]) { display: grid; gap: .5rem; }
+  .level { height: 6px; margin-bottom: .4rem; border-radius: 3px; background: var(--bg); overflow: hidden; }
+  .level div { height: 100%; width: 0; background: var(--talk); transition: width .08s; }
+  .primary { background: var(--acc); color: #fff; border-radius: 8px; padding: .75rem 1rem; font-weight: 600; }
+  .primary:hover { filter: brightness(1.1); }
+  .primary:disabled { opacity: .6; cursor: wait; }
+
+  /* Chamada */
+  #call { height: 100%; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage" "controls"; }
+  #call.chatting { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "head chat" "stage chat" "controls chat"; }
+  #call > header { grid-area: head; } #stage { grid-area: stage; } #controls { grid-area: controls; }
+  #chat { grid-area: chat; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }
+  #chat header { padding: .75rem 1rem; font-weight: 600; display: flex; justify-content: space-between; }
+  #messages { flex: 1; overflow-y: auto; padding: 0 1rem; display: flex; flex-direction: column; gap: .6rem; }
+  .msg b { font-size: .85rem; } .msg time { color: var(--mut); font-size: .75rem; margin-left: .4rem; }
+  .msg p { margin: .1rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; } .msg a { color: #a99bff; }
+  #chatForm { padding: .75rem; } #chatInput { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; outline: none; }
+  #chatInput:focus { border-color: var(--acc); }
+  .ctl .badge { position: absolute; transform: translate(14px, -14px); background: var(--bad); color: #fff; font-size: .7rem; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center; padding: 0 4px; }
+  .ctl .badge:empty { display: none; }
+  @media (max-width: 700px) { #call.chatting { grid-template-columns: minmax(0, 1fr); } #chat { position: fixed; inset: 0; z-index: 5; } }
+  #call > header { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; }
+  #call > header b { font-size: 1.05rem; }
+  #count { color: var(--mut); font-size: .9rem; }
+  #usage { color: var(--mut); font: inherit; font-size: .85rem; font-variant-numeric: tabular-nums; background: var(--panel); border-radius: 8px; padding: .35rem .7rem; }
+  #usage:hover, #usage[aria-expanded="true"] { color: var(--fg); }
+  #usage.hot { color: #ffb347; }
+  #usagePanel { position: absolute; right: 1rem; top: 3.2rem; z-index: 6; width: min(340px, calc(100vw - 2rem)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; display: grid; gap: .55rem; font-size: .9rem; box-shadow: 0 8px 30px #0008; }
+  #usagePanel[hidden] { display: none; }
+  #usagePanel dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem .9rem; margin: 0; }
+  #usagePanel dt { color: var(--mut); } #usagePanel dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  #usagePanel .pick > button { color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; width: 100%; }
+  #usagePanel small { color: var(--mut); }
+  #usagePanel .warn { color: #ffb347; }
+  #call { position: relative; }
+  #toast { position: absolute; top: 3.4rem; left: 50%; transform: translateX(-50%); z-index: 7; width: max-content; max-width: calc(100vw - 2rem); text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .9rem; color: var(--fg); font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s; box-shadow: 0 8px 30px #0008; }
+  #count { white-space: nowrap; }
+  #usage:empty { display: none; }
+  #usage { margin-left: auto; white-space: nowrap; }
+  #toast.on { opacity: 1; }
+
+  /* Like Discord, the room never scrolls: tiles are sized to fit (fitGrid), and when a screen is
+     in focus it takes the space while everyone else moves to a strip that scrolls sideways. */
+  #stage { min-height: 0; padding: 0 1rem; display: flex; flex-direction: column; gap: .75rem; overflow: hidden; }
+  #focusSlot { flex: 1; min-height: 0; display: flex; }
+  #focusSlot:empty { display: none; }
+  #alone { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; color: var(--mut); padding-bottom: .25rem; }
+  #alone button { background: var(--panel); border-radius: 8px; padding: .5rem .9rem; color: var(--fg); }
+  #alone button:hover { background: #2c2e36; }
+  #focusSlot > .tile { flex: 1; aspect-ratio: auto; cursor: default; }
+  #grid { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: .75rem; }
+  #grid > .tile { width: var(--tile-w, 240px); flex: none; }
+  .tile { position: relative; background: var(--panel); border-radius: var(--r); aspect-ratio: 16 / 9; overflow: hidden; }
+  .person { display: grid; place-items: center; }
+  /* The ring lives on its own layer and only fades, so speaking never repaints the card. */
+  .person::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--talk); border-radius: inherit; opacity: 0; transition: opacity .12s; will-change: opacity; pointer-events: none; }
+  .person[data-speaking="true"]::after { opacity: 1; }
+  .avatar { width: 30%; max-width: 88px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: clamp(1rem, 3vw, 2rem); color: #fff; }
+  .person video.cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+  .person[data-cam="true"] video.cam { display: block; }
+  .person[data-id="self"] video.cam { transform: scaleX(-1); }
+  .screen { background: var(--tile); cursor: pointer; }
+  .screen video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .label { position: absolute; left: .5rem; bottom: .5rem; display: flex; align-items: center; gap: .35rem; max-width: calc(100% - 1rem); background: #000a; padding: .2rem .55rem; border-radius: 6px; font-size: .85rem; }
+  .label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .label svg { width: 15px; height: 15px; color: var(--bad); }
+  .label .i-screen { color: var(--fg); }
+  .person:not([data-mic="false"]) .i-mic, .person:not([data-deaf="true"]) .i-deaf { display: none; }
+  .tools { position: absolute; right: .5rem; top: .5rem; display: flex; gap: .35rem; align-items: center; background: #000a; border-radius: 8px; padding: .25rem .4rem; opacity: 0; transition: opacity .15s; }
+  .tile:hover .tools, .tools:focus-within { opacity: 1; }
+  .tools input { width: 90px; accent-color: var(--acc); }
+  .tools button { display: grid; place-items: center; padding: .15rem; }
+
+  /* Com alguém compartilhando: a tela em destaque, o resto numa faixa embaixo. */
+  #stage.focus #grid { flex: 0 0 112px; flex-wrap: nowrap; justify-content: safe center; align-content: normal; overflow-x: auto; }
+  #stage.focus #grid > .tile { width: auto; height: 112px; }
+  #stage.focus #grid .avatar { width: 44px; font-size: 1rem; }
+
+  #controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; padding: 1rem; }
+  .ctl { width: 52px; height: 52px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; transition: background .12s; }
+  .ctl:hover { background: #2c2e36; }
+  .ctl.danger-on[aria-pressed="true"] { background: var(--bad); }
+  .ctl.good-on[aria-pressed="true"] { background: var(--talk); color: #0b1a12; }
+  .ctl.leave { background: var(--bad); width: 64px; border-radius: 26px; }
+  .ctl:disabled { opacity: .4; cursor: not-allowed; }
+  #controls .pick > button, #pttKey { font-size: .85rem; color: var(--fg); background: var(--panel); border-radius: 26px; padding: 0 .9rem; height: 52px; }
+  #controls .pick > button:hover, #controls .pick > button[aria-expanded="true"], #pttKey:hover { background: #2c2e36; }
+
+  /* Seletores: o <select> fica escondido guardando o valor; o botão e o menu são o que se vê. */
+  .pick { position: relative; display: inline-block; }
+  .entry .pick, #usagePanel .pick { display: block; }
+  .pick:has(> select[hidden]) { display: none !important; }
+  .pick > select { display: none; }
+  .pick > button { display: flex; align-items: center; gap: .5rem; text-align: left; white-space: nowrap; }
+  .pick > button span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .pick > button svg { width: 16px; height: 16px; opacity: .7; transition: transform .12s; }
+  .pick > button[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .pick [role=listbox] { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; min-width: 100%; max-width: min(360px, calc(100vw - 2rem)); max-height: 50vh; overflow-y: auto;
+    margin: 0; padding: .3rem; list-style: none; color: var(--fg); background: #26272e; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px #0009; }
+  #controls .pick [role=listbox] { top: auto; bottom: calc(100% + 8px); }
+  .pick [role=option] { display: flex; align-items: center; gap: .55rem; padding: .5rem .7rem .5rem .5rem; border-radius: 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .9rem; }
+  .pick [role=option]::before { content: ''; width: 14px; flex: none; text-align: center; color: var(--acc); }
+  .pick [role=option][aria-selected="true"]::before { content: '✓'; }
+  .pick [role=option]:hover, .pick [role=option].active { background: #33343d; }
+  .ctl .slash { display: none; }
+  .ctl.danger-on[aria-pressed="true"] .slash, .ctl:disabled .slash { display: inline; }
+  @media (max-width: 600px) { .ctl { width: 46px; height: 46px; } }
+</style>
+</head>
+<body>
+<section id="lobby">
+  <form class="entry" id="entry">
+    <h1>Telinha</h1>
+    <p>Sala <b id="roomName"></b>. Voz e tela direto entre vocês, sem servidor no meio.</p>
+    <label>Seu nome <input id="name" maxlength="24" required autocomplete="nickname" autofocus></label>
+    <div id="devices" hidden>
+      <label>Microfone <select id="micSelect"></select></label>
+      <div class="level"><div id="lobbyLevel"></div></div>
+      <label id="speakerRow">Saída de som <select id="speakerSelect"></select></label>
+    </div>
+    <button type="button" class="secondary" id="testMic">Testar microfone</button>
+    <button class="primary" id="join">Entrar na sala</button>
+    <p id="lobbyHint">O navegador vai pedir o microfone. Se negar, você entra só ouvindo.</p>
+  </form>
+</section>
+
+<section id="call" hidden>
+  <header><b>Telinha</b><span id="count"></span><span id="toast"></span><button id="usage" aria-expanded="false" title="Quanto a Telinha está gastando"></button></header>
+  <div id="usagePanel" hidden>
+    <dl>
+      <dt>Enviando</dt><dd id="uUp"></dd>
+      <dt>Recebendo</dt><dd id="uDown"></dd>
+      <dt>Nesta sessão</dt><dd id="uTotal"></dd>
+      <dt>Sua tela</dt><dd id="uScreen"></dd>
+      <dt>Computador</dt><dd id="uCpu"></dd>
+    </dl>
+    <p id="uHint" class="warn" hidden></p>
+    <label>Limite de vídeo <select id="videoLimit"></select></label>
+    <small>Vale pra tela e a câmera que você manda, dividido entre quem assiste, e pra cada vídeo que você recebe. Voz e chat ficam de fora. CPU e memória da aba só o navegador mede: o Gerenciador de tarefas do Chrome (Shift+Esc) mostra.</small>
+  </div>
+  <main id="stage"><div id="focusSlot"></div><div id="grid"></div><div id="alone" hidden><span></span><button></button></div></main>
+  <nav id="controls">
+    <button class="ctl danger-on" id="mic" aria-pressed="false"></button>
+    <button class="ctl danger-on" id="deaf" aria-pressed="false"></button>
+    <select id="voiceMode" title="Como o microfone abre"></select>
+    <button id="pttKey" title="Trocar a tecla de apertar pra falar"></button>
+    <button class="ctl good-on" id="cam" aria-pressed="false"></button>
+    <button class="ctl good-on" id="share" aria-pressed="false"></button>
+    <select id="res" title="Resolução da sua tela. Dá pra trocar no meio da transmissão."></select>
+    <select id="fps" title="Quadros por segundo da sua tela. 60 pra jogo e vídeo, 15 pra texto e economia."></select>
+    <button class="ctl" id="chatToggle" title="Chat" aria-pressed="false"></button>
+    <button class="ctl" id="invite" title="Copiar convite"></button>
+    <button class="ctl leave" id="leave" title="Sair"></button>
+  </nav>
+  <aside id="chat" hidden>
+    <header>Chat <button id="chatClose" title="Fechar">✕</button></header>
+    <div id="messages"></div>
+    <form id="chatForm"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Mensagem pra sala"></form>
+  </aside>
+</section>
+
+<script type="module">
+import { joinRoom } from './trystero.js'
+
+// Our own entry in `people`; remote entries are keyed by Trystero's peerId.
+const selfId = 'self'
+
+const ICONS = {
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  deaf: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+  cam: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  screen: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m9 10 3-3 3 3"/><path d="M12 13V7"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  leave: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  full: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  volume: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  pip: '<rect width="20" height="14" x="2" y="4" rx="2"/><rect width="8" height="6" x="12" y="10" rx="1"/>',
+}
+const SLASHED = new Set(['mic', 'deaf'])
+const icon = (name, cls = '') =>
+  `<svg viewBox="0 0 24 24" class="${cls}">${ICONS[name]}${SLASHED.has(name) ? '<path class="slash" d="m3 3 18 18"/>' : ''}</svg>`
+const $ = id => document.getElementById(id)
+const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild }
+
+// The list a native <select> opens is drawn by the system and ignores the page's style. Each select
+// stays in the page, hidden, holding the value and firing change; a button and a menu stand in for it.
+const selectValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')
+function pick(select) {
+  const wrap = h('<div class="pick"></div>')
+  const button = h(`<button type="button" aria-haspopup="listbox" aria-expanded="false" title="${select.title}"><span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>`)
+  const list = h('<ul role="listbox" hidden></ul>')
+  select.replaceWith(wrap)
+  wrap.append(select, button, list)
+  const paint = () => { button.firstChild.textContent = select.selectedOptions[0]?.text ?? '' }
+  Object.defineProperty(select, 'value', { get() { return selectValue.get.call(this) }, set(v) { selectValue.set.call(this, v); paint() } })
+  new MutationObserver(paint).observe(select, { childList: true, subtree: true, characterData: true })
+  select.addEventListener('change', paint)
+  const items = () => [...list.children]
+  const focusItem = i => { const all = items(); all.forEach((el, j) => el.classList.toggle('active', j === i)); all[i]?.scrollIntoView({ block: 'nearest' }) }
+  const close = (refocus = true) => {
+    if (list.hidden) return
+    list.hidden = true; button.setAttribute('aria-expanded', 'false')
+    if (refocus) button.focus()
+  }
+  const choose = (i, refocus = true) => {
+    const option = select.options[i]
+    close(refocus)
+    if (!option || option.selected) return
+    option.selected = true
+    paint()
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  const open = () => {
+    list.replaceChildren(...[...select.options].map((o, i) => {
+      const li = h(`<li role="option" aria-selected="${o.selected}"></li>`)
+      li.textContent = o.text
+      li.onclick = () => choose(i, false)
+      return li
+    }))
+    list.hidden = false; button.setAttribute('aria-expanded', 'true')
+    focusItem(select.selectedIndex)
+  }
+  button.onclick = () => list.hidden ? open() : close()
+  button.onkeydown = e => {
+    const active = items().findIndex(el => el.classList.contains('active'))
+    if (list.hidden) { if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); open() } return }
+    if (e.key === 'ArrowDown') focusItem(Math.min(active + 1, select.options.length - 1))
+    else if (e.key === 'ArrowUp') focusItem(Math.max(active - 1, 0))
+    else if (e.key === 'Enter' || e.key === ' ') choose(active)
+    else if (e.key === 'Escape' || e.key === 'Tab') return close(e.key === 'Escape')
+    else return
+    e.preventDefault()
+  }
+  document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) close(false) })
+  paint()
+}
+document.querySelectorAll('select').forEach(pick)
+
+// Opus only sends stereo, music-grade audio when the other side asks for it in its description.
+const setRemote = RTCPeerConnection.prototype.setRemoteDescription
+RTCPeerConnection.prototype.setRemoteDescription = function (desc) {
+  const pt = desc?.sdp?.match(/a=rtpmap:(\d+) opus\/48000/i)?.[1]
+  if (!pt) return setRemote.call(this, desc)
+  const sdp = desc.sdp.replace(new RegExp(`(a=fmtp:${pt} [^\\r\\n]*)`, 'g'), '$1;stereo=1;sprop-stereo=1;maxaveragebitrate=128000')
+  return setRemote.call(this, { type: desc.type, sdp })
+}
+
+// 128 random bits: the room code is also the signaling password, and relays see a hash of it.
+const newRoomCode = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+if (!location.hash) location.hash = newRoomCode()
+const code = location.hash.slice(1)
+$('roomName').textContent = code
+$('name').value = localStorage.getItem('telinha:name') ?? ''
+
+// Each person announces who they are and which of their streams is voice, camera and screen.
+// The page draws everything from `people` plus the streams that arrived, so arrival order never matters.
+const people = new Map()   // peerId -> { name, mic, deaf, voiceId, camId, screenId }
+const streams = new Map()  // streamId -> MediaStream received from a peer
+const views = new Map()    // peerId -> { card, audio, tile, meter, lastTalk }
+let room, stateAction, voice = null, cam = null, screen = null, micWanted = true, deaf = false, focusId = null, audioCtx
+
+// The mic opens always ('voz') or only while the push-to-talk key is held ('ptt').
+let voiceMode = localStorage.getItem('telinha:voiceMode') === 'ptt' ? 'ptt' : 'voz'
+let pttKey = localStorage.getItem('telinha:pttKey') ?? 'KeyV'
+let pttHeld = false, choosingKey = false
+const transmitting = () => micWanted && !deaf && (voiceMode === 'voz' || pttHeld)
+const openMic = () => voice?.getAudioTracks().forEach(t => (t.enabled = transmitting()))
+
+// Blips heard only here: falling means off or gone, rising means on or arrived.
+// Two notes for your own mic and headphones, a three-note chord for someone entering or leaving.
+const CUES = {
+  micOff: [660, 440], micOn: [440, 660], deafOn: [440, 294], deafOff: [294, 440],
+  join: [523, 659, 784], leave: [784, 659, 523], message: [988],
+}
+function cue(name) {
+  const t0 = audioCtx.currentTime
+  CUES[name].forEach((hz, i) => {
+    const t = t0 + i * 0.08, osc = audioCtx.createOscillator(), gain = audioCtx.createGain()
+    osc.frequency.value = hz
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.exponentialRampToValueAtTime(0.15, t + 0.01)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07)
+    osc.connect(gain).connect(audioCtx.destination)
+    osc.start(t)
+    osc.stop(t + 0.08)
+  })
+}
+
+// Devices: the mic picked in the lobby test is the one that joins, and the chosen output
+// plays every voice, screen and blip.
+let micId = localStorage.getItem('telinha:mic'), speakerId = localStorage.getItem('telinha:speaker')
+const VOICE = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+const getVoice = id => navigator.mediaDevices.getUserMedia({ audio: { ...VOICE, ...(id && { deviceId: { exact: id } }) } })
+  .catch(() => (id ? navigator.mediaDevices.getUserMedia({ audio: VOICE }) : null))
+  .catch(() => null)
+const sink = el => { if (speakerId && el.setSinkId) el.setSinkId(speakerId).catch(() => {}) }
+
+async function fillDevices() {
+  const devices = await navigator.mediaDevices.enumerateDevices()
+  const fill = (select, kind, current) => {
+    select.replaceChildren(...devices.filter(d => d.kind === kind).map((d, i) => new Option(d.label || `Dispositivo ${i + 1}`, d.deviceId)))
+    if (current && [...select.options].some(o => o.value === current)) select.value = current
+  }
+  fill($('micSelect'), 'audioinput', voice?.getAudioTracks()[0]?.getSettings().deviceId ?? micId)
+  fill($('speakerSelect'), 'audiooutput', speakerId)
+  $('speakerRow').hidden = !('setSinkId' in HTMLMediaElement.prototype) || !$('speakerSelect').options.length
+  $('devices').hidden = false
+}
+let lobbyMeter
+async function testMic() {
+  audioCtx ??= new AudioContext()
+  voice ??= await getVoice(micId)
+  if (!voice) return void ($('lobbyHint').textContent = 'O navegador não liberou o microfone. Dá pra entrar só ouvindo.')
+  lobbyMeter = meter(voice)
+  await fillDevices()
+  $('testMic').hidden = true
+}
+setInterval(() => {
+  if (!lobbyMeter || $('lobby').hidden) return
+  lobbyMeter.analyser.getFloatTimeDomainData(lobbyMeter.buf)
+  const rms = Math.sqrt(lobbyMeter.buf.reduce((a, x) => a + x * x, 0) / lobbyMeter.buf.length)
+  $('lobbyLevel').style.width = `${Math.min(100, rms * 400)}%`
+}, 80)
+$('testMic').onclick = testMic
+$('micSelect').onchange = async e => {
+  micId = e.target.value
+  localStorage.setItem('telinha:mic', micId)
+  voice?.getTracks().forEach(t => t.stop())
+  voice = await getVoice(micId)
+  if (voice) lobbyMeter = meter(voice)
+}
+$('speakerSelect').onchange = async e => {
+  speakerId = e.target.value
+  localStorage.setItem('telinha:speaker', speakerId)
+  await audioCtx.setSinkId?.(speakerId).catch(() => {})
+  cue('join')
+}
+
+const myState = () => ({
+  name: $('name').value.trim(),
+  mic: Boolean(voice) && micWanted && !deaf,
+  deaf,
+  voiceId: voice?.id ?? null,
+  camId: cam?.id ?? null,
+  screenId: screen?.id ?? null,
+  videoCap: videoLimit(),
+})
+
+const hue = id => Math.round([...id].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261) * 137.508) % 360
+
+function view(id) {
+  if (views.has(id)) return views.get(id)
+  const card = h(`<div class="tile person" data-id="${id}">
+    <video class="cam" playsinline autoplay muted></video>
+    <div class="avatar" style="background:hsl(${hue(id)} 50% 38%)"></div>
+    <div class="label">${icon('mic', 'i-mic')}${icon('deaf', 'i-deaf')}<span></span></div>
+    ${id === selfId ? '' : `<label class="tools" title="Volume da voz">${icon('volume')}<input type="range" min="0" max="1" step="0.05" value="1"></label>`}
+  </div>`)
+  const v = { card, audio: null, tile: null, meter: null, lastTalk: -Infinity }
+  card.querySelector('input')?.addEventListener('input', e => { if (v.audio) v.audio.volume = e.target.value })
+  $('grid').append(card)
+  views.set(id, v)
+  return v
+}
+
+function reconcile(id) {
+  const p = people.get(id)
+  if (!p) return
+  const mine = id === selfId
+  const v = view(id)
+  v.card.querySelector('.label span').textContent = mine ? `${p.name} (você)` : p.name || 'Entrando…'
+  v.card.querySelector('.avatar').textContent = (p.name || '?')[0].toUpperCase()
+  v.card.dataset.mic = p.mic
+  if (!p.mic) v.card.dataset.speaking = false
+  v.card.dataset.deaf = p.deaf
+
+  const voiceStream = mine ? voice : streams.get(p.voiceId)
+  if (voiceStream && v.meter?.stream !== voiceStream) v.meter = meter(voiceStream)
+  if (!mine && voiceStream && v.audio?.srcObject !== voiceStream) {
+    v.audio?.remove()
+    v.audio = Object.assign(new Audio(), { srcObject: voiceStream, autoplay: true, muted: deaf })
+    sink(v.audio)
+    v.audio.volume = v.card.querySelector('input').value
+    v.card.append(v.audio)
+  }
+
+  const camStream = mine ? cam : streams.get(p.camId)
+  const camVideo = v.card.querySelector('video.cam'), face = camStream?.getVideoTracks().length ? camStream : null
+  if (camVideo.srcObject !== face) camVideo.srcObject = face
+  v.card.dataset.cam = Boolean(face)
+
+  const screenStream = mine ? screen : streams.get(p.screenId)
+  const showing = screenStream?.getVideoTracks().length ? screenStream : null
+  if ((v.tile?.querySelector('video').srcObject ?? null) !== showing) {
+    v.tile?.remove()
+    v.tile = showing && screenTile(id, showing)
+  }
+  if (v.tile) v.tile.querySelector('.label span').textContent = mine ? 'Sua tela' : `Tela de ${p.name}`
+  layout()
+}
+
+function screenTile(id, stream) {
+  const mine = id === selfId
+  const tile = h(`<div class="tile screen" data-screen="${id}">
+    <video playsinline autoplay></video>
+    <div class="label">${icon('screen', 'i-screen')}<span></span></div>
+    <div class="tools">${mine ? '' : `${icon('volume')}<input type="range" min="0" max="1" step="0.05" value="1" title="Volume da tela">`}
+      ${!mine && document.pictureInPictureEnabled ? `<button class="pip" title="Janela flutuante">${icon('pip')}</button>` : ''}
+      <button class="full" title="Tela cheia">${icon('full')}</button></div>
+  </div>`)
+  const video = tile.querySelector('video')
+  Object.assign(video, { srcObject: stream, muted: mine || deaf })
+  sink(video)
+  const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : video.requestFullscreen())
+  tile.querySelector('input')?.addEventListener('input', e => { video.volume = e.target.value })
+  tile.querySelector('.tools').onclick = e => e.stopPropagation()
+  tile.querySelector('.full').onclick = fullscreen
+  const pip = tile.querySelector('.pip')
+  if (pip) pip.onclick = () => (document.pictureInPictureElement === video ? document.exitPictureInPicture() : video.requestPictureInPicture())
+  tile.onclick = () => { focusId = id; layout() }
+  video.ondblclick = fullscreen
+  $('grid').append(tile)
+  return tile
+}
+
+function layout() {
+  const sharing = [...views].filter(([, v]) => v.tile).map(([id]) => id)
+  if (!sharing.includes(focusId)) focusId = sharing.find(id => id !== selfId) ?? sharing[0] ?? null
+  $('stage').classList.toggle('focus', Boolean(focusId))
+  for (const [id, v] of views) {
+    if (!v.tile) continue
+    v.tile.classList.toggle('focused', id === focusId)
+    // Moving a playing video within the document does not pause it.
+    const home = id === focusId ? $('focusSlot') : $('grid')
+    if (v.tile.parentElement !== home) home.append(v.tile)
+  }
+  $('count').textContent = `${people.size} na sala`
+  document.title = people.size > 1 ? `(${people.size}) Telinha` : 'Telinha'
+  if (people.size > 1) aloneSince = null
+  else aloneSince ??= performance.now()
+  paintAlone()
+  fitGrid()
+}
+
+// Alone in the room: point at the invite, and after a while offer to look for the others again,
+// since the public relays sometimes take long to bring people together.
+const RETRY_AFTER_MS = Number(new URLSearchParams(location.search).get('retryAfterMs') ?? 20000)
+let aloneSince = null
+function paintAlone() {
+  const box = $('alone')
+  box.hidden = aloneSince === null
+  if (box.hidden) return
+  const late = performance.now() - aloneSince > RETRY_AFTER_MS
+  box.querySelector('span').textContent = late
+    ? 'Ainda sozinho. Se alguém já entrou e vocês não se veem:'
+    : 'Ninguém mais por aqui ainda.'
+  const button = box.querySelector('button')
+  button.textContent = late ? 'Procurar de novo' : 'Copiar convite'
+  button.onclick = late ? reconnect : () => $('invite').click()
+}
+setInterval(() => room && paintAlone(), 1000)
+
+// Pick the column count that gives the biggest 16:9 tile that still fits in both directions.
+function fitGrid() {
+  const grid = $('grid'), n = grid.children.length
+  if (!n || $('stage').classList.contains('focus')) return
+  const gap = parseFloat(getComputedStyle(grid).columnGap), W = grid.clientWidth, H = grid.clientHeight
+  let best = 0
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols)
+    best = Math.max(best, Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows) * 16 / 9))
+  }
+  grid.style.setProperty('--tile-w', `${Math.floor(best)}px`)
+}
+new ResizeObserver(fitGrid).observe($('grid'))
+
+function drop(id) {
+  const v = views.get(id)
+  v?.card.remove(); v?.tile?.remove(); v?.audio?.remove()
+  views.delete(id)
+  const p = people.get(id)
+  streams.delete(p?.voiceId); streams.delete(p?.camId); streams.delete(p?.screenId)
+  people.delete(id)
+  layout()
+}
+
+// Speaking indicator: one analyser per voice stream, polled by a single timer.
+function meter(stream) {
+  const analyser = audioCtx.createAnalyser()
+  analyser.fftSize = 512
+  audioCtx.createMediaStreamSource(stream).connect(analyser)
+  return { stream, analyser, buf: new Float32Array(analyser.fftSize) }
+}
+setInterval(() => {
+  for (const [id, v] of views) {
+    if (!v.meter) continue
+    v.meter.analyser.getFloatTimeDomainData(v.meter.buf)
+    const rms = Math.sqrt(v.meter.buf.reduce((a, x) => a + x * x, 0) / v.meter.buf.length)
+    const mic = Boolean(people.get(id)?.mic)
+    if (mic && rms > 0.02) v.lastTalk = performance.now()
+    v.card.dataset.speaking = mic && performance.now() - v.lastTalk < 300
+  }
+}, 80)
+
+function publish(to) {
+  const s = myState()
+  people.set(selfId, s)
+  stateAction.send(s, to ? { target: to } : undefined)
+  reconcile(selfId)
+  paintControls()
+}
+
+function applyAudio() {
+  openMic()
+  for (const [id, v] of views) {
+    if (id === selfId) continue
+    if (v.audio) v.audio.muted = deaf
+    if (v.tile) v.tile.querySelector('video').muted = deaf
+  }
+  publish()
+}
+
+function paintControls() {
+  const s = people.get(selfId)
+  $('mic').setAttribute('aria-pressed', !s.mic)
+  $('mic').disabled = !voice
+  $('mic').title = !voice ? 'Sem microfone' : s.mic ? 'Mutar (Ctrl+Shift+M)' : 'Desmutar (Ctrl+Shift+M)'
+  $('deaf').setAttribute('aria-pressed', deaf)
+  $('deaf').title = deaf ? 'Voltar a ouvir (Ctrl+Shift+D)' : 'Ensurdecer (Ctrl+Shift+D)'
+  $('cam').setAttribute('aria-pressed', Boolean(cam))
+  $('cam').title = cam ? 'Desligar câmera' : 'Ligar câmera'
+  $('share').setAttribute('aria-pressed', Boolean(screen))
+  $('share').title = screen ? 'Parar de compartilhar' : 'Compartilhar tela'
+}
+
+// The sharer picks resolution and frame rate apart. Everything else follows from them: what each
+// viewer's encoder may spend grows with pixels per second (1080p at 30 fps gets about 4 Mbps), and
+// the encoder keeps motion smooth at 60 fps and text sharp at 15.
+const NATIVE = { w: Math.round(window.screen.width * devicePixelRatio), h: Math.round(window.screen.height * devicePixelRatio) }
+const HEIGHTS = [1080, 720, 480].filter(h => h < NATIVE.h)
+const FPS = [15, 30, 60]
+$('res').replaceChildren(new Option(`Original · ${NATIVE.w}×${NATIVE.h}`, 'original'), ...HEIGHTS.map(h => new Option(`${h}p`, h)))
+$('fps').replaceChildren(...FPS.map(f => new Option(`${f} fps`, f)))
+const savedRes = localStorage.getItem('telinha:res')
+$('res').value = [...$('res').options].some(o => o.value === savedRes) ? savedRes : HEIGHTS.includes(1080) ? '1080' : 'original'
+$('fps').value = FPS.includes(Number(localStorage.getItem('telinha:fps'))) ? localStorage.getItem('telinha:fps') : '30'
+function quality() {
+  const fps = Number($('fps').value)
+  const h = $('res').value === 'original' ? NATIVE.h : Number($('res').value)
+  const w = $('res').value === 'original' ? NATIVE.w : Math.round(h * 16 / 9)
+  return {
+    w, h, fps,
+    kbps: Math.min(12000, Math.max(300, Math.round(w * h * fps / 14000 / 100) * 100)),
+    hint: fps >= 60 ? 'motion' : 'detail',
+    degrade: fps >= 60 ? 'maintain-framerate' : fps <= 15 ? 'maintain-resolution' : 'balanced',
+  }
+}
+
+// What this tab spends, sampled from the connections' own counters, and a cap on screen video.
+const LIMITS = { '': 'Sem limite', 4000: 'Até 4 Mbps', 2000: 'Até 2 Mbps', 1000: 'Até 1 Mbps', 500: 'Até 0,5 Mbps' }
+$('videoLimit').replaceChildren(...Object.entries(LIMITS).map(([v, label]) => new Option(label, v)))
+$('videoLimit').value = localStorage.getItem('telinha:videoLimit') ?? ''
+const videoLimit = () => Number($('videoLimit').value) || null
+$('videoLimit').onchange = () => {
+  localStorage.setItem('telinha:videoLimit', $('videoLimit').value)
+  publish()
+  applyQuality()
+}
+$('usage').onclick = () => {
+  const open = $('usagePanel').hidden
+  $('usagePanel').hidden = !open
+  $('usage').setAttribute('aria-expanded', open)
+}
+
+const PRESSURE = { nominal: 'tranquilo', fair: 'moderado', serious: 'pesado', critical: 'no limite' }
+let pressure = null
+if ('PressureObserver' in window) {
+  new PressureObserver(([r]) => { pressure = r.state }).observe('cpu').catch(() => {})
+}
+const rate = kbps => (kbps >= 1000 ? `${(kbps / 1000).toFixed(1).replace('.', ',')} Mbps` : `${Math.round(kbps)} kbps`)
+const LIMITED = { cpu: 'freada pela CPU', bandwidth: 'freada pela rede', other: 'freada' }
+const counters = new WeakMap()
+let spent = 0, lastSample = performance.now()
+async function sampleUsage() {
+  const now = performance.now(), secs = (now - lastSample) / 1000
+  lastSample = now
+  let up = 0, down = 0, video = null
+  for (const { connection: pc } of Object.values(room.getPeers())) {
+    if (!pc) continue
+    const stats = await pc.getStats().catch(() => new Map())
+    let sent = 0, recv = 0
+    for (const s of stats.values()) {
+      if (s.type === 'transport') { sent += s.bytesSent ?? 0; recv += s.bytesReceived ?? 0 }
+      if (s.type === 'outbound-rtp' && s.kind === 'video' && (s.frameHeight ?? 0) >= (video?.h ?? 0))
+        video = { w: s.frameWidth, h: s.frameHeight, fps: s.framesPerSecond ?? 0, why: s.qualityLimitationReason }
+    }
+    const last = counters.get(pc) ?? { sent, recv }
+    counters.set(pc, { sent, recv })
+    up += sent - last.sent
+    down += recv - last.recv
+  }
+  spent += up + down
+  const upK = (up * 8) / 1000 / secs, downK = (down * 8) / 1000 / secs
+  const cpuBound = video?.why === 'cpu'
+  $('usage').textContent = `↑ ${rate(upK)}  ↓ ${rate(downK)}`
+  $('usage').classList.toggle('hot', cpuBound || pressure === 'serious' || pressure === 'critical')
+  $('uUp').textContent = rate(upK)
+  $('uDown').textContent = rate(downK)
+  $('uTotal').textContent = spent > 1e9 ? `${(spent / 1e9).toFixed(2).replace('.', ',')} GB` : `${Math.round(spent / 1e6)} MB`
+  $('uScreen').textContent = !screen ? 'não está compartilhando'
+    : !video?.h ? 'ninguém assistindo'
+    : `${video.h}p · ${Math.round(video.fps)} fps${LIMITED[video.why] ? ` · ${LIMITED[video.why]}` : ''}`
+  $('uCpu').textContent = pressure ? PRESSURE[pressure] : 'o navegador não informa'
+  const hint = cpuBound || (screen && (pressure === 'serious' || pressure === 'critical'))
+    ? 'O computador está no limite pra codificar sua tela. Menos resolução ou menos fps aliviam a CPU.'
+    : video?.why === 'bandwidth' ? 'Sua internet não dá conta da qualidade escolhida. Um limite de vídeo menor deixa a imagem estável.' : ''
+  $('uHint').hidden = !hint
+  $('uHint').textContent = hint
+}
+setInterval(() => room && sampleUsage(), 2000)
+
+async function applyQuality() {
+  const peers = Object.entries(room.getPeers())
+  const mine = videoLimit() ? videoLimit() / Math.max(1, peers.length) : Infinity
+  const camTrack = cam?.getVideoTracks()[0]
+  if (camTrack) for (const [id, { connection: pc }] of peers) for (const s of pc?.getSenders() ?? []) {
+    if (s.track !== camTrack) continue
+    const p = s.getParameters()
+    const kbps = Math.max(150, Math.min(CAM.kbps, mine, Number(people.get(id)?.videoCap) || Infinity))
+    for (const e of p.encodings) e.maxBitrate = kbps * 1000
+    s.setParameters(p).catch(() => {})
+  }
+  if (!screen) return
+  const q = quality()
+  const [track] = screen.getVideoTracks()
+  track.contentHint = q.hint
+  await track.applyConstraints({ width: { max: q.w }, height: { max: q.h }, frameRate: { max: q.fps } }).catch(() => {})
+  for (const [id, { connection: pc }] of peers) for (const s of pc?.getSenders() ?? []) {
+    if (s.track !== track) continue
+    const theirs = Number(people.get(id)?.videoCap) || Infinity
+    const kbps = Math.max(150, Math.min(q.kbps, mine, theirs))
+    const p = s.getParameters()
+    p.degradationPreference = q.degrade
+    for (const e of p.encodings) Object.assign(e, { maxBitrate: kbps * 1000, maxFramerate: q.fps })
+    s.setParameters(p).catch(() => {})
+  }
+}
+
+// A face needs far less than a screen: 640×360 at 30 fps, about 0.6 Mbps per person watching.
+const CAM = { w: 640, h: 360, fps: 30, kbps: 600 }
+async function startCam() {
+  cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: CAM.w }, height: { ideal: CAM.h }, frameRate: { max: CAM.fps } } })
+  cam.getVideoTracks()[0].addEventListener('ended', stopCam)
+  publish()
+  room.addStream(cam)
+  applyQuality()
+  setTimeout(applyQuality, 1000)
+}
+function stopCam() {
+  if (!cam) return
+  room.removeStream(cam)
+  cam.getTracks().forEach(t => t.stop())
+  cam = null
+  publish()
+}
+$('cam').onclick = () => {
+  if (cam) return stopCam()
+  startCam().catch(e => toast(e.name === 'NotAllowedError' ? 'O navegador não liberou a câmera.' : e.name === 'NotFoundError' ? 'Nenhuma câmera encontrada.' : `Não deu pra ligar a câmera: ${e.message}`, 5000))
+}
+
+async function startScreen() {
+  screen = await navigator.mediaDevices.getDisplayMedia({
+    video: { width: { max: quality().w }, height: { max: quality().h }, frameRate: { max: quality().fps } },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, restrictOwnAudio: true },
+    systemAudio: 'include',
+    windowAudio: 'window',
+  })
+  screen.getVideoTracks()[0].addEventListener('ended', stopScreen)
+  publish()
+  room.addStream(screen)
+  applyQuality()
+  setTimeout(applyQuality, 1000)
+  focusId = selfId
+  layout()
+  if (!screen.getAudioTracks().length) toast('Sem som. Pra mandar o som, pare e marque "Compartilhar áudio".', 6000)
+}
+function stopScreen() {
+  if (!screen) return
+  room.removeStream(screen)
+  screen.getTracks().forEach(t => t.stop())
+  screen = null
+  publish()
+}
+
+let toastTimer
+function toast(text, ms = 1800) {
+  $('toast').textContent = text
+  $('toast').classList.add('on')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => $('toast').classList.remove('on'), ms)
+}
+
+$('entry').onsubmit = async e => {
+  e.preventDefault()
+  $('join').disabled = true
+  localStorage.setItem('telinha:name', $('name').value.trim())
+  audioCtx ??= new AudioContext()
+  if (speakerId) audioCtx.setSinkId?.(speakerId).catch(() => {})
+  voice ??= await getVoice(micId)
+
+  $('lobby').hidden = true
+  $('call').hidden = false
+  connect()
+  if (!voice) toast('Sem microfone: você está só ouvindo.', 4000)
+}
+
+// Relays that let two peers meet, measured 2026-12-11. Trystero's own pick for our appId had
+// three of five dead (login required, allow-list, down), leaving two to carry every room.
+const RELAYS = ['wss://nos.lol', 'wss://relay.primal.net', 'wss://relay.snort.social',
+  'wss://nostr.mom', 'wss://nostr.data.haus', 'wss://nostr.sathoarder.com']
+
+function connect() {
+  // identity 'none': every tab is its own person, as before, and no signing key is stored.
+  room = joinRoom({ appId: 'telinha-p2p-v1', password: code, identity: 'none', relayConfig: { urls: RELAYS, redundancy: RELAYS.length } }, code)
+  stateAction = room.makeAction('state')
+  stateAction.onMessage((s, { peerId: id }) => {
+    const capChanged = people.get(id)?.videoCap !== s.videoCap
+    people.set(id, s)
+    reconcile(id)
+    if (capChanged) applyQuality()
+  })
+  room.onPeerJoin(({ peerId: id }) => {
+    // Whoever connects gets our voice, so they show up at once, before they say who they are.
+    if (!people.has(id)) { people.set(id, { name: '', mic: false, deaf: false, voiceId: null, camId: null, screenId: null }); reconcile(id); cue('join') }
+    publish(id)
+    if (voice) room.addStream(voice, { target: id })
+    if (cam) { room.addStream(cam, { target: id }); setTimeout(applyQuality, 1000) }
+    if (screen) { room.addStream(screen, { target: id }); setTimeout(applyQuality, 1000) }
+  })
+  chatAction = room.makeAction('chat')
+  chatAction.onMessage((m, { peerId: id }) => {
+    if (typeof m?.text !== 'string' || !m.text.trim()) return
+    addMessage(people.get(id)?.name || 'Alguém', m.text.slice(0, 2000))
+    if (!chatOpen) { unread++; paintChat(); cue('message') }
+  })
+  room.onPeerLeave(({ peerId: id }) => { if (people.has(id)) cue('leave'); drop(id) })
+  room.onPeerStream((stream, { peerId: id }) => { streams.set(stream.id, stream); reconcile(id) })
+  publish()
+  if (voice) room.addStream(voice)
+  if (cam) { room.addStream(cam); setTimeout(applyQuality, 1000) }
+  if (screen) { room.addStream(screen); setTimeout(applyQuality, 1000) }
+}
+// leave() drops the room from Trystero's cache only when it finishes; joining earlier gets the dying room back.
+async function reconnect() {
+  toast('Procurando de novo…')
+  await room.leave()
+  for (const id of [...people.keys()]) if (id !== selfId) drop(id)
+  aloneSince = performance.now()
+  connect()
+}
+
+$('mic').innerHTML = icon('mic')
+$('deaf').innerHTML = icon('deaf')
+$('cam').innerHTML = icon('cam')
+$('share').innerHTML = icon('screen')
+$('invite').innerHTML = icon('link')
+$('leave').innerHTML = icon('leave')
+$('mic').onclick = () => {
+  const wasDeaf = deaf
+  micWanted = deaf || !micWanted
+  deaf = false
+  applyAudio()
+  cue(wasDeaf ? 'deafOff' : micWanted ? 'micOn' : 'micOff')
+}
+$('deaf').onclick = () => { deaf = !deaf; applyAudio(); cue(deaf ? 'deafOn' : 'deafOff') }
+
+const keyName = code => code.replace(/^Key|^Digit/, '')
+function paintVoiceMode() {
+  $('voiceMode').value = voiceMode
+  $('pttKey').hidden = voiceMode !== 'ptt'
+  $('pttKey').textContent = choosingKey ? 'Aperte uma tecla…' : `Tecla ${keyName(pttKey)}`
+}
+$('voiceMode').append(new Option('Voz ativa', 'voz'), new Option('Apertar pra falar', 'ptt'))
+paintVoiceMode()
+$('voiceMode').onchange = e => {
+  e.target.blur()
+  voiceMode = e.target.value
+  localStorage.setItem('telinha:voiceMode', voiceMode)
+  paintVoiceMode()
+  openMic()
+}
+$('pttKey').onclick = e => {
+  e.currentTarget.blur()
+  choosingKey = true
+  toast('Aperte a tecla pra falar. Esc cancela.', 10000)
+  paintVoiceMode()
+}
+addEventListener('keydown', e => {
+  if (!room || !choosingKey) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  choosingKey = false
+  if (e.code !== 'Escape') {
+    pttKey = e.code
+    localStorage.setItem('telinha:pttKey', pttKey)
+    toast(`Segure ${keyName(pttKey)} pra falar`)
+  }
+  paintVoiceMode()
+  openMic()
+}, true)
+// A browser only sees keys while this tab has focus, so push-to-talk lets go when it loses it.
+const holdPtt = held => { if (pttHeld !== held) { pttHeld = held; openMic() } }
+addEventListener('keydown', e => { if (room && voiceMode === 'ptt' && e.code === pttKey) { e.preventDefault(); holdPtt(true) } })
+addEventListener('keyup', e => { if (e.code === pttKey) holdPtt(false) })
+addEventListener('blur', () => holdPtt(false))
+for (const id of ['res', 'fps']) $(id).onchange = () => { localStorage.setItem(`telinha:${id}`, $(id).value); applyQuality() }
+// Android browsers have no screen capture for pages: there, the button explains and resolution and fps have no use.
+const canShare = typeof navigator.mediaDevices?.getDisplayMedia === 'function'
+$('res').hidden = $('fps').hidden = !canShare
+$('share').onclick = () => {
+  if (!canShare) return toast('Este navegador não deixa sites compartilharem a tela. No celular, dá pra assistir e falar; pra compartilhar, use um computador.', 6000)
+  if (screen) return stopScreen()
+  startScreen().catch(e => e.name !== 'NotAllowedError' && toast(`Não deu pra compartilhar: ${e.message}`, 5000))
+}
+// Chat travels over the same peer connections. There is no server, so whoever joins later
+// sees only what arrives after they are in.
+let chatAction, chatOpen = false, unread = 0
+const URL_RE = /(https?:\/\/[^\s<]+)/g
+function addMessage(name, text) {
+  const list = $('messages'), stick = list.scrollHeight - list.scrollTop - list.clientHeight < 40
+  const msg = h('<div class="msg"><b></b><time></time><p></p></div>')
+  msg.querySelector('b').textContent = name
+  msg.querySelector('time').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  const p = msg.querySelector('p')
+  for (const part of text.split(URL_RE)) {
+    p.append(URL_RE.test(part) ? Object.assign(document.createElement('a'), { href: part, textContent: part, target: '_blank', rel: 'noopener noreferrer' }) : part)
+    URL_RE.lastIndex = 0
+  }
+  list.append(msg)
+  if (stick) list.scrollTop = list.scrollHeight
+}
+function paintChat() {
+  $('call').classList.toggle('chatting', chatOpen)
+  $('chat').hidden = !chatOpen
+  $('chatToggle').setAttribute('aria-pressed', chatOpen)
+  $('chatToggle').innerHTML = `${icon('chat')}<span class="badge">${unread || ''}</span>`
+}
+function setChat(open) {
+  chatOpen = open
+  if (open) { unread = 0; setTimeout(() => $('chatInput').focus()) }
+  paintChat()
+}
+paintChat()
+$('chatToggle').onclick = () => setChat(!chatOpen)
+$('chatClose').onclick = () => setChat(false)
+$('chatForm').onsubmit = e => {
+  e.preventDefault()
+  const text = $('chatInput').value.trim()
+  if (!text || !room) return
+  chatAction.send({ text })
+  addMessage(`${people.get(selfId)?.name ?? ''} (você)`, text)
+  $('chatInput').value = ''
+}
+
+$('invite').onclick = async () => { await navigator.clipboard.writeText(location.href); toast('Convite copiado') }
+$('leave').onclick = () => location.reload()
+addEventListener('keydown', e => {
+  if (!room || !e.ctrlKey || !e.shiftKey) return
+  const id = { KeyM: 'mic', KeyD: 'deaf' }[e.code]
+  if (id) { e.preventDefault(); $(id).click() }
+})
+</script>
+</body>
+</html>

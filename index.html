@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telinha</title>
+<script>
+  {
+    // Cloudflare Web Analytics for gmbarragam.github.io. It leaves out what follows #, which is the room.
+    const VISITS = ''
+    if (VISITS && location.hostname === 'gmbarragam.github.io') {
+      const count = document.createElement('script')
+      count.defer = true
+      count.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+      count.dataset.cfBeacon = JSON.stringify({ token: VISITS, spa: false })
+      document.head.append(count)
+    }
+  }
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #17181c; --panel: #202127; --pop: #26272e; --over: #33343d; --tile: #0e0f12; --line: #2c2e36; --edge: #6f727f;
+    --fg: #ecedf1; --mut: #a0a3af; --acc: #6d4aff; --link: #a99bff; --talk: #3ddc97; --bad: #f2545b; --warn: #ffb347;
+    --r: 12px;
+  }
+  @media (prefers-contrast: more) { :root { --bg: #000; --panel: #0d0d10; --pop: #16161a; --line: #8d909c; --edge: #c4c6d0; --fg: #fff; --mut: #d5d7de; --link: #c9c0ff; } }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: .9375rem/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); height: 100dvh; overflow: hidden; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; background: none; }
+  a { color: var(--link); }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+
+  /* Entrada */
+  #lobby { height: 100%; overflow-y: auto; display: grid; padding: 1.5rem 1rem; }
+  .door { margin: auto; width: 100%; max-width: 460px; display: grid; gap: 1.25rem; align-items: start; }
+  @media (min-width: 900px) { .door { max-width: 880px; grid-template-columns: minmax(0, 1fr) 360px; } #guide { position: sticky; top: 0; } }
+  .entry { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1.75rem; display: grid; gap: 1.1rem; grid-template-columns: minmax(0, 1fr); }
+  #wait .entry { width: min(380px, 100%); }
+  .entry h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.02em; }
+  .entry p { margin: 0; color: var(--mut); }
+  .hello { display: grid; gap: .35rem; justify-items: start; }
+  .quiet { color: var(--link); padding: .25rem 0; text-decoration: underline; text-underline-offset: 3px; }
+  /* minmax(0, …) lets a long device name be cut instead of stretching the card. */
+  .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; font-size: .9rem; color: var(--mut); }
+  .field input { font: inherit; font-size: 1rem; color: var(--fg); background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: .65rem .8rem; width: 100%; }
+  .entry .pick > button { color: var(--fg); background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: .6rem .7rem; width: 100%; }
+  .secondary { background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: .65rem 1rem; }
+  .secondary:hover { background: var(--over); }
+  .primary { background: var(--acc); color: #fff; border-radius: 8px; padding: .75rem 1rem; font-weight: 600; }
+  .primary:hover { filter: brightness(1.1); }
+  /* Always in reach, however long the options get. */
+  #join { position: sticky; bottom: -.9rem; box-shadow: 0 0 0 .6rem var(--panel); } #lobby { scroll-padding-bottom: 6rem; }
+  .primary:disabled { opacity: .6; cursor: wait; }
+  .entry fieldset { border: 0; border-top: 1px solid var(--line); padding: 1.1rem 0 0; margin: 0; min-width: 0; display: grid; gap: .55rem; }
+  .entry legend { float: left; padding: 0; font-weight: 600; font-size: 1rem; } .entry legend + * { clear: both; }
+  .option { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .7rem; align-items: start; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .option:hover { background: var(--pop); }
+  .option:has(:checked) { border-color: var(--link); background: var(--pop); }
+  .option:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 2px; } .option input:focus-visible { }
+  .option input { grid-row: span 2; margin: .15rem 0 0; width: 18px; height: 18px; accent-color: var(--acc); }
+  .option b { font-weight: 600; } .option em { font-style: normal; font-size: .8rem; color: var(--talk); margin-left: .4rem; white-space: nowrap; }
+  .option small { font-size: .85rem; color: var(--mut); }
+  .inset { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: .2rem 0 .4rem .9rem; border-left: 2px solid var(--line); margin-left: .5rem; }
+  .inset p, .note { font-size: .85rem; }
+  .entry details > summary { cursor: pointer; padding: .35rem 0; border-radius: 6px; }
+  .entry details > summary span { color: var(--mut); font-size: .85rem; }
+  .entry details > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; padding: .6rem 0 .2rem; }
+  #devices { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .level { height: 8px; margin-bottom: .4rem; border-radius: 4px; background: var(--bg); overflow: hidden; }
+  .level div { height: 100%; width: 0; background: var(--talk); transition: width .08s; }
+  .check { display: flex; align-items: center; gap: .55rem; min-height: 24px; cursor: pointer; }
+  .check input { accent-color: var(--acc); width: 18px; height: 18px; margin: 0; flex: none; }
+  /* Not type=password: browsers would offer to save the key. */
+  .secret { -webkit-text-security: disc; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; align-items: end; }
+  .warn { color: var(--warn) !important; }
+  #cfPanel { display: grid; gap: .5rem; }
+  #cfPanel button { background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: .45rem .5rem; font-size: .85rem; }
+  #cfPanel button:hover { background: var(--over); }
+
+  /* How a kind of room works: in the explanation, and beside the form for the one chosen there. */
+  .way { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1.25rem; }
+  .way :is(h2, h3) { margin: 0 0 .75rem; font-size: 1.05rem; } .way p { margin: .75rem 0; }
+  .way dl { margin: 0; display: grid; gap: .6rem; font-size: .9rem; }
+  .way dt { font-weight: 600; } .way dd { margin: 0; color: var(--mut); }
+  .draw svg { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 10px; font: 600 11px system-ui, sans-serif; }
+  .draw text { fill: var(--fg); stroke: none; text-anchor: middle; } .draw .who, .draw .cloud { fill: var(--over); stroke: var(--edge); stroke-width: 1.5; }
+  .draw .tela { stroke: var(--link); stroke-width: 2.5; stroke-dasharray: 7 5; animation: flow .9s linear 5; } /* it stops: drawing it forever costs, and what moves for more than 5 s needs a pause button */
+  .draw .voz { stroke: var(--talk); stroke-width: 1.8; stroke-linecap: butt; } .draw .key { text-anchor: start; font-weight: 500; }
+  @keyframes flow { to { stroke-dashoffset: -12; } }
+
+  dialog { width: min(460px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1.5rem; }
+  dialog::backdrop { background: #000a; }
+  dialog h2 { margin: 0; font-size: 1.2rem; } dialog p { color: var(--mut); margin: .7rem 0; } dialog ol { padding-left: 1.2rem; margin: 0; } dialog li { margin: .6rem 0; }
+  dialog .close { position: sticky; top: -.5rem; float: right; z-index: 1; width: 40px; height: 40px; border-radius: 50%; background: var(--over); display: grid; place-items: center; }
+  #about { width: min(1040px, calc(100vw - 1.5rem)); background: var(--bg); padding: clamp(1rem, 4vw, 2rem); }
+  #about h2 { font-size: 1.5rem; } #about section > h3 { font-size: 1.2rem; margin: 2rem 0 .8rem; }
+  .steps { list-style: none; padding: 0 !important; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: .75rem; }
+  .steps li { counter-increment: step; margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; color: var(--mut); }
+  .steps b { display: flex; align-items: center; gap: .5rem; color: var(--fg); margin-bottom: .35rem; }
+  .steps b::before { content: counter(step); width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--acc); color: #fff; display: grid; place-items: center; font-size: .85rem; }
+  .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: .75rem; }
+  .facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: .75rem; }
+  .facts div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; } .facts dt { font-weight: 600; } .facts dd { margin: .2rem 0 0; color: var(--mut); }
+
+  #wait { height: 100%; display: grid; place-items: center; padding: 1rem; }
+  #wait p { overflow-wrap: anywhere; }
+
+  /* Chamada */
+  #call { height: 100%; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage" "controls"; }
+  #call.chatting { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "head chat" "stage chat" "controls chat"; }
+  #call > header { grid-area: head; } #stage { grid-area: stage; } #controls { grid-area: controls; }
+  #chat { grid-area: chat; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }
+  #chat header, #settings .top { padding: .5rem .5rem .5rem 1rem; display: flex; align-items: center; justify-content: space-between; } #chat h2, #settings h2 { margin: 0; font-size: 1rem; }
+  #chatClose, #settingsClose { width: 40px; height: 40px; border-radius: 8px; } #chatClose:hover, #settingsClose:hover { background: var(--over); }
+  #messages { flex: 1; overflow-y: auto; padding: 0 1rem; display: flex; flex-direction: column; gap: .6rem; }
+  .msg b { font-size: .85rem; } .msg time { color: var(--mut); font-size: .75rem; margin-left: .4rem; }
+  .msg p { margin: .1rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; } .msg a { color: var(--link); }
+  #chatForm { padding: .75rem; } #chatInput { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: .6rem .7rem; }
+  .ctl .badge { position: absolute; top: -5px; right: -5px; background: var(--bad); color: #fff; font-size: .7rem; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center; padding: 0 4px; }
+  @media (max-width: 700px) { #call.chatting { grid-template-columns: minmax(0, 1fr); } #chat { position: fixed; inset: 0; z-index: 5; } }
+  #call > header { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .75rem 1rem; }
+  #call > header h1 { font-size: 1.05rem; margin: 0; }
+  .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #count { color: var(--mut); font-size: .9rem; }
+  #usage { color: var(--mut); font: inherit; font-size: .85rem; font-variant-numeric: tabular-nums; background: var(--panel); border-radius: 8px; padding: .35rem .7rem; }
+  #usage:hover, #usage[aria-expanded="true"] { color: var(--fg); }
+  #usage.hot { color: var(--warn); }
+  #usagePanel { position: absolute; right: 1rem; top: 3.2rem; z-index: 6; width: min(340px, calc(100vw - 2rem)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; display: grid; gap: .55rem; font-size: .9rem; box-shadow: 0 8px 30px #0008; }
+  #usagePanel[hidden] { display: none; }
+  #usagePanel dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem .9rem; margin: 0; }
+  #usagePanel dt { color: var(--mut); } #usagePanel dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  #usagePanel small { color: var(--mut); }
+  #usagePanel .warn { color: var(--warn); }
+  #call { position: relative; }
+  #toast { position: absolute; top: 3.4rem; left: 50%; transform: translateX(-50%); z-index: 7; width: max-content; max-width: calc(100vw - 2rem); text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .9rem; color: var(--fg); font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s; box-shadow: 0 8px 30px #0008; }
+  #count { white-space: nowrap; }
+  #usage:empty { display: none; }
+  #usage { margin-left: auto; white-space: nowrap; }
+  #toast.on { opacity: 1; }
+
+  /* Like Discord, the room never scrolls: tiles are sized to fit (fitGrid), and when a screen is
+     in focus it takes the space while everyone else moves to a strip that scrolls sideways. */
+  #stage { min-height: 0; padding: 0 1rem; display: flex; flex-direction: column; gap: .75rem; overflow: hidden; }
+  #focusSlot { flex: 1; min-height: 0; display: flex; }
+  #focusSlot:empty { display: none; }
+  #alone { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; color: var(--mut); padding-bottom: .25rem; }
+  #alone button { background: var(--panel); border-radius: 8px; padding: .5rem .9rem; color: var(--fg); }
+  #alone button { background: var(--acc); color: #fff; } #alone button:hover { filter: brightness(1.1); }
+  #pcSound button:hover { background: var(--over); }
+  #pcSound { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; color: var(--mut); font-size: .9rem; }
+  #pcSound button { background: var(--panel); border-radius: 8px; padding: .4rem .8rem; color: var(--fg); }
+  #news { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; color: var(--mut); font-size: .9rem; }
+  #news button { background: var(--panel); border-radius: 8px; padding: .4rem .8rem; color: var(--fg); }
+  #news button:hover { background: var(--over); } #news #newsYes { background: var(--acc); color: #fff; } #news #newsYes:hover { filter: brightness(1.1); }
+  #asks { flex: none; display: grid; gap: .4rem; justify-content: center; max-height: 9.5rem; overflow-y: auto; }
+  #asks div { display: flex; align-items: center; gap: .6rem; background: var(--panel); border: 1px solid var(--acc); border-radius: 10px; padding: .5rem .8rem; }
+  #asks:empty { display: none; } /* its gap would shrink the tiles */
+  #asks span { flex: 1; overflow-wrap: anywhere; }
+  #asks button { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .8rem; }
+  #asks button:first-of-type { background: var(--acc); border-color: var(--acc); color: #fff; } #asks button:hover { filter: brightness(1.1); }
+  /* On a phone the chat covers the room, and someone waiting must still be seen. */
+  @media (max-width: 700px) { .chatting #asks { position: fixed; left: .5rem; right: .5rem; bottom: 4.5rem; z-index: 6; } }
+  #split select { display: block; margin-top: .35rem; }
+  #split #splitState { color: var(--warn); } #split #splitState.good { color: var(--talk); }
+  #focusSlot > .tile { flex: 1; aspect-ratio: auto; cursor: default; }
+  #grid { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: .75rem; }
+  #grid > .tile { width: var(--tile-w, 240px); flex: none; }
+  .tile { position: relative; background: var(--panel); border-radius: var(--r); aspect-ratio: 16 / 9; overflow: hidden; }
+  .person { display: grid; place-items: center; }
+  /* The ring lives on its own layer and only fades, so speaking never repaints the card. */
+  .person::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--talk); border-radius: inherit; opacity: 0; transition: opacity .12s; will-change: opacity; pointer-events: none; }
+  .person[data-speaking="true"]::after { opacity: 1; }
+  .avatar { width: 30%; max-width: 88px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: clamp(1rem, 3vw, 2rem); color: #fff; }
+  .person video.cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+  .person[data-cam="true"] video.cam { display: block; }
+  .person[data-id="self"] video.cam { transform: scaleX(-1); }
+  .screen { background: var(--tile); cursor: pointer; }
+  .screen video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  /* Teclado e mouse de quem compartilha: .pads cobre só a imagem, e cada quadro desliza no espaço que sobra dela. */
+  .pads { position: absolute; container-type: size; pointer-events: none; }
+  .pad { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); transform: translate(calc(var(--x) * -100%), calc(var(--y) * -100%)); box-sizing: border-box;
+    background: #101114d9; border: 1px solid #fff3; border-radius: .9cqw; padding: .6cqw; user-select: none; }
+  .pad[hidden] { display: none; }
+  .mine .pad { pointer-events: auto; cursor: grab; touch-action: none; } .mine .pad:active { cursor: grabbing; }
+  .keys { width: 40cqw; display: grid; gap: .25cqw; font-size: 1cqw; font-weight: 600; line-height: 1; }
+  .keys div { display: flex; gap: .25cqw; }
+  .keys i { flex: var(--w, 1) 1 0; min-width: 0; height: 2.1cqw; display: grid; place-items: center; overflow: hidden; font-style: normal; color: #d5d7de; background: #2f313a; border-radius: .35cqw; }
+  .keys i.on { color: #0b1a12; background: var(--talk); }
+  /* Dragging is not for everyone: the button takes the pad to the next corner, and the arrow keys move it. */
+  .hop { display: none; position: absolute; right: -10px; top: -10px; width: 28px; height: 28px; border-radius: 50%; background: var(--acc); color: #fff; place-items: center; } .hop svg { width: 16px; height: 16px; }
+  .mine .hop { display: grid; opacity: 0; } .pad:hover .hop, .hop:focus-visible { opacity: 1; } @media (hover: none) { .hop { opacity: 1; } }
+  .mouse { width: 7cqw; } .mouse > svg { display: block; width: 100%; height: auto; stroke: #fff6; stroke-width: 1.5; fill: #2f313a; } .mouse .on { fill: var(--talk); }
+  .tile:fullscreen { border-radius: 0; background: #000; }
+  .label { position: absolute; left: .5rem; bottom: .5rem; display: flex; align-items: center; gap: .35rem; max-width: calc(100% - 1rem); background: #000a; padding: .2rem .55rem; border-radius: 6px; font-size: .85rem; }
+  .label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .label svg { width: 15px; height: 15px; color: var(--bad); }
+  .label .i-screen { color: var(--fg); }
+  .person:not([data-mic="false"]) .i-mic, .person:not([data-deaf="true"]) .i-deaf { display: none; }
+  .tools { position: absolute; right: .5rem; top: .5rem; display: flex; gap: .35rem; align-items: center; background: #000a; border-radius: 8px; padding: .25rem .4rem; opacity: 0; transition: opacity .15s; }
+  .tile:hover .tools, .tools:focus-within { opacity: 1; }
+  @media (hover: none) { #focusSlot .tools, #stage:not(.focus) .tools { opacity: 1; } }
+  .tools { max-width: calc(100% - 1rem); } .tools input { width: 90px; min-width: 0; flex-shrink: 1; accent-color: var(--acc); }
+  .tools button { display: grid; place-items: center; padding: .15rem; min-width: 26px; min-height: 26px; } .tools .pin { padding: 0 .4rem; font-size: .85rem; } .focused .pin { display: none; }
+
+  /* Com alguém compartilhando: a tela em destaque, o resto numa faixa embaixo. */
+  #stage.focus #grid { flex: 0 0 112px; flex-wrap: nowrap; justify-content: safe center; align-content: normal; overflow-x: auto; }
+  #stage.focus #grid > .tile { width: auto; height: 112px; }
+  #stage.focus #grid .avatar { width: 44px; font-size: 1rem; }
+
+  #controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; padding: .75rem 1rem 1rem; }
+  #pttHint { flex: 1 0 100%; margin: 0; text-align: center; color: var(--mut); font-size: .85rem; }
+  .ctl { position: relative; min-width: 72px; height: 58px; padding: 0 .5rem; border-radius: 14px; background: var(--panel); display: grid; place-items: center; align-content: center; gap: .2rem; font-size: .75rem; line-height: 1; transition: background .12s; }
+  .ctl:hover, .ctl[aria-expanded="true"] { background: var(--over); }
+  .ctl.danger-on[aria-pressed="true"], .ctl.leave { background: #cb2f3a; color: #fff; }
+  .ctl.good-on[aria-pressed="true"] { background: var(--talk); color: #0b1a12; }
+  .ctl:disabled { opacity: .5; cursor: not-allowed; }
+  @media (max-width: 600px) { #controls { display: grid; grid-template-columns: repeat(4, 1fr); } .ctl { min-width: 0; height: 54px; } }
+  /* Windows' high contrast throws our colors away, and then a thick border says what is on. */
+  @media (forced-colors: active) { .ctl, .state, .option, .tile { border: 1px solid; } [aria-pressed="true"], .option:has(:checked) { border: 4px solid Highlight; } .person[data-speaking="true"]::after { border-color: Highlight; } .keys .on { background: Highlight; forced-color-adjust: none; } }
+
+  #settings { position: absolute; right: 1rem; bottom: 5.8rem; z-index: 6; width: min(380px, calc(100vw - 2rem)); max-height: calc(100% - 9.5rem); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px #0008; }
+  #settings .top { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }
+  #settings section { padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; } #settings section + section { border-top: 1px solid var(--line); }
+  #settings h3 { margin: 0; font-size: .95rem; } #settings p { margin: 0; color: var(--mut); font-size: .85rem; } #settings .level { display: none; }
+  #settings dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .5rem .9rem; align-items: center; font-size: .9rem; } #settings dd { margin: 0; color: var(--mut); }
+  kbd { font: inherit; font-size: .8rem; background: var(--bg); border: 1px solid var(--edge); border-radius: 5px; padding: .1rem .4rem; }
+  .state { display: flex; justify-content: space-between; } .state::after { content: "Desligado"; color: var(--mut); } .state[aria-pressed="true"]::after { content: "Ligado"; color: var(--talk); }
+  .chatting #settings { right: calc(320px + 1rem); }
+  @media (max-width: 700px) { #settings, .chatting #settings { position: fixed; inset: 0; width: auto; max-height: none; border: 0; border-radius: 0; } }
+  /* A phone on its side: the picture gets the room. And at 400% zoom the page scrolls instead of hiding things. */
+  @media (max-height: 480px) { #call > header { padding: .3rem 1rem; } #controls { padding: .4rem; gap: .35rem; display: flex; flex-wrap: nowrap; } .ctl { min-width: 0; flex: 0 1 72px; height: 44px; } .ctl > span:not(.badge) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #stage.focus #grid { flex-basis: 64px; } #stage.focus #grid > .tile { height: 64px; } #settings { bottom: 3.6rem; max-height: calc(100% - 4rem); } }
+  @media (max-height: 300px) { body { overflow: auto; } #call { height: auto; min-height: 100%; } #stage { height: 300px; flex: none; } #controls { flex-wrap: wrap; } }
+
+  select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: .6rem .7rem; width: 100%; min-width: 0; cursor: pointer; }
+  /* Chrome and Edge draw the list with our colors. The others open the system's own. */
+  @supports (appearance: base-select) {
+    select, ::picker(select) { appearance: base-select; }
+    select { align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    ::picker(select) { color: var(--fg); background: var(--pop); border: 1px solid var(--line); border-radius: 12px; padding: .3rem; margin: 6px 0; max-width: min(360px, calc(100vw - 2rem)); box-shadow: 0 10px 30px #0009; }
+    option { padding: .5rem .7rem .5rem .5rem; border-radius: 8px; }
+    option:hover, option:focus-visible { background: var(--over); }
+  }
+  .pick { position: relative; }
+  .pick > button { display: flex; align-items: center; gap: .5rem; text-align: left; white-space: nowrap; }
+  .pick > button span { flex: 1; }
+  .pick > button svg { width: 16px; height: 16px; opacity: .7; }
+
+  /* Efeitos na voz: um menu como os outros, com um teste em cada linha. */
+  .pick .menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: min(300px, calc(100vw - 2rem)); display: grid; gap: .15rem; max-height: 60dvh; overflow-y: auto; scroll-padding-bottom: 5rem;
+    padding: .4rem .4rem 0; color: var(--fg); background: #26272e; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px #0009; }
+  .entry .pick .menu { width: 100%; }
+  #settings .menu { position: static; width: 100%; max-height: none; margin-top: 6px; box-shadow: none; } #settings .pick > button { background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: .6rem .7rem; width: 100%; }
+  .menu div { display: flex; gap: .4rem; }
+  .menu button { padding: .5rem .7rem; border-radius: 8px; font-size: .9rem; }
+  .menu button:hover { background: #33343d; }
+  .menu .use { flex: 1; display: flex; gap: .55rem; padding-left: .5rem; text-align: left; }
+  .menu .use::before { content: ''; width: 14px; text-align: center; color: var(--acc); }
+  .menu .use[aria-pressed="true"]::before { content: '✓'; }
+  .menu .try { color: var(--mut); border: 1px solid #40434e; }
+  .menu .try[aria-pressed="true"] { color: #fff; background: var(--acc); border-color: var(--acc); }
+  .menu p { position: sticky; bottom: 0; padding: .4rem .5rem .6rem; margin: 0; background: inherit; color: var(--mut); font-size: .8rem; }
+  .menu p.now { color: var(--talk); }
+  #effectRow { display: grid; gap: .35rem; font-size: .85rem; color: var(--mut); }
+  #effects.on > button { border-color: var(--acc); }
+  #effects > button:disabled { opacity: .4; cursor: not-allowed; }
+  .ctl .slash { display: none; }
+  .ctl.danger-on[aria-pressed="true"] .slash, .ctl:disabled .slash { display: inline; }
+</style>
+</head>
+<body>
+<main id="lobby">
+  <div class="door">
+  <form class="entry" id="entry">
+    <div class="hello">
+      <h1 id="title"></h1>
+      <p id="how"></p>
+      <button type="button" class="quiet aboutOpen" id="aboutOpen">Como a Telinha funciona</button>
+    </div>
+    <label class="field">Seu nome <input id="name" maxlength="24" required autocomplete="nickname" autofocus></label>
+    <details id="sound">
+      <summary>Microfone e som <span>(opcional)</span></summary>
+      <div>
+        <button type="button" class="secondary" id="testMic">Testar microfone</button>
+        <div id="devices" hidden>
+          <label class="field">Microfone <select id="micSelect"></select></label>
+          <div class="level"><div id="lobbyLevel"></div></div>
+          <label class="field" id="speakerRow">Saída de som <select id="speakerSelect"></select></label>
+        </div>
+        <label class="check"><input type="checkbox" id="filterLobby"> Tirar barulho de teclado e ventilador</label>
+        <div id="effectRow"><span id="effectName">Efeito na voz</span><div class="pick" id="effects">
+          <button type="button" aria-haspopup="true" aria-expanded="false" aria-describedby="effectName" title="Mudar sua voz, só por brincadeira"><span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="menu" hidden><p role="status"></p></div>
+        </div></div>
+      </div>
+    </details>
+    <fieldset id="cf" hidden>
+      <legend>Por onde a conversa passa</legend>
+      <label class="option"><input type="radio" name="mode" id="modeP2p" value="p2p" checked><span><b>Direto entre vocês</b><em>Recomendado</em></span><small>Grátis e sem conta. Bom pra até 5 pessoas</small></label>
+      <label class="option"><input type="radio" name="mode" id="modeScreen" value="screen"><b>Só a tela pela Cloudflare</b><small>Pra mais gente assistindo, ou se sua internet envia devagar</small></label>
+      <label class="option"><input type="radio" name="mode" id="modeAll" value="all"><b>Tudo pela Cloudflare</b><small>Pra quando alguém não se ouve ou não se vê</small></label>
+      <div id="cfFields" class="inset" hidden>
+        <p>Só quem cria precisa de uma conta na Cloudflare, que é grátis. <a href="https://developers.cloudflare.com/realtime/sfu/get-started/" target="_blank" rel="noopener">Como criar o app e achar os dois códigos</a> (em inglês, abre em outra aba).</p>
+        <label class="field">App ID <input id="cfApp" autocomplete="off" spellcheck="false"></label>
+        <label class="field">App Secret <input id="cfSecret" class="secret" autocomplete="off" spellcheck="false" aria-describedby="cfSafe"></label>
+        <p id="cfSafe">O App Secret fica só na memória enquanto a sala está aberta. Os convidados não recebem.</p>
+        <details id="cfMore">
+          <summary>Limites <span id="cfLimits"></span></summary>
+          <div>
+            <div class="two">
+              <label class="field">GB por mês <input id="cfLimit" type="number" min="1" max="800" value="800"></label>
+              <label class="field">Pessoas na sala <input id="cfMax" type="number" min="2" max="20" value="10"></label>
+            </div>
+            <p>Ao chegar no limite de GB, a Telinha para de usar a Cloudflare. O gasto é uma estimativa e não inclui outros usos da sua conta.</p>
+          </div>
+        </details>
+      </div>
+    </fieldset>
+    <fieldset id="rules" hidden>
+      <legend id="rulesTitle">Quem pode entrar</legend>
+      <p class="note" id="openNote">Quem tiver o link entra. Pra fechar mais, marque uma opção ou as duas.</p>
+      <label class="option"><input type="checkbox" id="askPassword"><b>Pedir senha</b><small>Ela não vai no link. Passe por outro lugar</small></label>
+      <div id="passwordRow" class="inset" hidden>
+        <label class="field"><span id="passwordLabel"></span><input id="password" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="check" id="peekRow"><input type="checkbox" id="peek"> Mostrar a senha</label>
+      </div>
+      <label class="option"><input type="checkbox" id="askApproval"><b>Aprovar cada pessoa</b><small>Você vê o nome de quem chega e aceita ou recusa</small></label>
+      <p class="note" id="rulesNote" hidden></p>
+    </fieldset>
+    <p id="lobbyError" class="warn" role="alert" hidden></p>
+    <button class="primary" id="join"></button>
+    <p id="lobbyHint" class="note" role="status">O navegador vai pedir o microfone. Se negar, você entra só ouvindo.</p>
+    <button type="button" class="quiet" id="cfNew" hidden>Criar outra sala</button>
+  </form>
+  <aside id="guide" aria-label="O modo desta sala"></aside>
+  </div>
+</main>
+
+<dialog id="about" aria-labelledby="aboutTitle">
+  <form method="dialog"><button class="close" aria-label="Fechar">✕</button></form>
+  <h2 id="aboutTitle">Como a Telinha funciona</h2>
+  <p>Uma sala de voz, câmera, tela e chat que roda dentro do navegador. Ninguém cria conta nem instala nada.</p>
+  <ol class="steps">
+    <li><b>Você cria a sala</b>A página sorteia um código secreto e põe no link, depois do #.</li>
+    <li><b>Manda o link</b>Quem abre cai na mesma sala. Só entra quem tem o link.</li>
+    <li><b>Os navegadores se acham</b>Eles trocam um recado cifrado por pontos de encontro públicos, que não leem o código nem a conversa.</li>
+    <li><b>Vocês conversam</b>Voz, câmera, tela e chat seguem pelo caminho que quem criou escolheu.</li>
+  </ol>
+  <section>
+    <h3>Os três modos de sala</h3>
+    <p>Quem cria escolhe o modo. Quem recebe o link não precisa fazer nada diferente. Na dúvida, use o direto.</p>
+    <div class="ways">
+      <article class="way" data-mode="p2p"><h3>Direto entre vocês</h3><div class="draw"></div>
+        <p>Cada navegador fala direto com os outros, sem servidor no meio da conversa.</p>
+        <dl><div><dt>Use quando</dt><dd>São até 5 pessoas. É o modo do dia a dia.</dd></div>
+          <div><dt>Custo</dt><dd>Grátis, sem conta.</dd></div>
+          <div><dt>Fique de olho</dt><dd>Sua tela sobe uma vez pra cada amigo, e isso pesa na sua internet. Algumas redes de celular e de empresa bloqueiam esse caminho.</dd></div></dl></article>
+      <article class="way" data-mode="screen"><h3>Só a tela pela Cloudflare</h3><div class="draw"></div>
+        <p>Sua tela sobe uma vez só, e a Cloudflare repassa pra cada um. Voz, câmera e chat continuam diretos.</p>
+        <dl><div><dt>Use quando</dt><dd>Tem mais gente assistindo, até 20 pessoas, ou sua internet envia devagar.</dd></div>
+          <div><dt>Custo</dt><dd>A Cloudflare dá 1.000 GB por mês. A Telinha para em 800, ou antes, se você quiser.</dd></div>
+          <div><dt>Fique de olho</dt><dd>Quem cria precisa de uma conta na Cloudflare. Essa parte dura até 6 horas e fecha se quem criou sumir por 1 minuto. A conversa segue direta.</dd></div></dl></article>
+      <article class="way" data-mode="all"><h3>Tudo pela Cloudflare</h3><div class="draw"></div>
+        <p>Voz, câmera, tela, nomes e chat passam pela Cloudflare, que repassa e não salva nada.</p>
+        <dl><div><dt>Use quando</dt><dd>No modo direto, alguém não se ouve ou não se vê.</dd></div>
+          <div><dt>Custo</dt><dd>Os mesmos 1.000 GB por mês, mas gasta mais deles.</dd></div>
+          <div><dt>Fique de olho</dt><dd>Pede a mesma conta e tem os mesmos limites. Se a Cloudflare fechar, a Telinha tenta seguir direto entre vocês.</dd></div></dl></article>
+    </div>
+  </section>
+  <section>
+    <h3>Quem pode entrar</h3>
+    <dl class="facts">
+      <div><dt>Só com o link</dt><dd>Quem recebe o link entra. Serve pra mandar no privado. Ninguém é expulso, então, se o link vazar, crie outra sala.</dd></div>
+      <div><dt>Senha</dt><dd>Serve quando o link vai num grupo. Quem erra 5 vezes espera 10 minutos, e a espera aumenta se continuar errando.</dd></div>
+      <div><dt>Aprovação</dt><dd>Quem criou vê o nome de quem chega e aceita ou recusa. Até lá, a pessoa não vê nem ouve a sala.</dd></div>
+      <div><dt>Senha e aprovação</dt><dd>O mais fechado. A senha vem primeiro, e só quem acerta aparece pra você aprovar.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Sua privacidade</h3>
+    <dl class="facts">
+      <div><dt>Nada é gravado</dt><dd>A Telinha não guarda voz, vídeo nem chat. Quem chega depois não vê as mensagens antigas.</dd></div>
+      <div><dt>O que fica no seu navegador</dt><dd>Seu nome e suas preferências. Sua senha e o App Secret não ficam.</dd></div>
+      <div><dt>O que fica no servidor</dt><dd>Em sala com senha, só um resumo embaralhado dela e a conta de quem errou, apagados depois de 30 dias sem uso. Com a Cloudflare, também a soma de GB do mês.</dd></div>
+      <div><dt>Contagem de visitas</dt><dd>Quando a página abre, ela avisa a Cloudflare, sem cookie e sem o código da sala. A Cloudflare só soma as visitas e recebe o seu IP, como acontece com qualquer site.</dd></div>
+      <div><dt>Contagem de uso</dt><dd>Ao sair, a página diz quanto tempo ficou com voz, câmera, tela, teclado e mouse ligados, sem nome, código da sala nem conversa. Dá pra desligar em Ajustes.</dd></div>
+      <div><dt>Seu endereço de internet</dt><dd>No modo direto, quem está na sala consegue ver o IP dos outros. Entre só em salas de quem você conhece.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Se algo não funcionar</h3>
+    <dl class="facts">
+      <div><dt>Vocês não se acham</dt><dd>Espere uns 20 segundos e clique em "Procurar de novo". Se não resolver, crie outra sala com tudo pela Cloudflare.</dd></div>
+      <div><dt>No celular</dt><dd>Dá pra falar, ligar a câmera e assistir. Compartilhar a tela, só no computador.</dd></div>
+      <div><dt>Tela sem som</dt><dd>O som da tela vai pelo Chrome ou pelo Edge. Ao compartilhar, marque a opção de áudio.</dd></div>
+      <div><dt>Quero legendas</dt><dd>O Chrome do computador legenda o que você ouve. Ligue "Legenda instantânea" em Configurações, Acessibilidade. Veja se o seu idioma está na lista.</dd></div>
+    </dl>
+  </section>
+</dialog>
+
+<main id="wait" hidden>
+  <div class="entry">
+    <h1 id="waitTitle" role="status"></h1>
+    <p id="waitText"></p>
+    <p id="waitNote" class="warn" role="status" hidden></p>
+    <button class="secondary" id="giveUp">Desistir</button>
+  </div>
+</main>
+
+<div id="call" hidden>
+  <header><h1>Telinha</h1><span id="count"></span><span id="toast" role="status"></span><span id="heard" class="unseen" role="status"></span><button id="usage" aria-expanded="false" title="Quanto a Telinha está gastando"></button></header>
+  <div id="usagePanel" role="region" aria-label="Consumo" hidden>
+    <dl>
+      <dt>Enviando</dt><dd id="uUp"></dd>
+      <dt>Recebendo</dt><dd id="uDown"></dd>
+      <dt>Nesta sessão</dt><dd id="uTotal"></dd>
+      <dt>Sua tela</dt><dd id="uScreen"></dd>
+      <dt>Computador</dt><dd id="uCpu"></dd>
+    </dl>
+    <p id="uHint" class="warn" hidden></p>
+    <div id="cfPanel" hidden>
+      <dl><dt>Cloudflare no mês</dt><dd id="uCf"></dd></dl>
+      <div class="two"><button type="button" id="cfRevoke" title="O link atual para de dar acesso à tela. Quem já entrou fica.">Trocar convite</button><button type="button" id="cfClose" title="Para as telas, invalida os convites e apaga a chave.">Encerrar</button></div>
+    </div>
+    <label>Limite de vídeo <select id="videoLimit"></select></label>
+    <small>Vale pra tela e a câmera que você manda, dividido entre quem assiste, e pra cada vídeo que você recebe. Voz e chat ficam de fora. CPU e memória da aba só o navegador mede: o Gerenciador de tarefas do Chrome (Shift+Esc) mostra.</small>
+  </div>
+  <main id="stage"><div id="asks" role="alert"></div><div id="focusSlot"></div><div id="grid" role="list" aria-label="Quem está na sala"></div><div id="news" role="status" hidden><span></span><button id="newsYes"></button><button id="newsNo"></button></div><div id="alone" hidden><span></span><button></button></div><div id="pcSound" hidden><span></span><button id="pcApp">Som de um programa só</button><button id="pcCut"></button><button id="pcHow"></button></div></main>
+  <dialog id="split" aria-labelledby="splitTitle">
+    <h2 id="splitTitle">Mandar só o som do jogo</h2>
+    <p>O Chrome grava tudo que toca na saída padrão do Windows. Deixe só o jogo nela, e a Telinha devolve esse som no seu fone.</p>
+    <ol>
+      <li>Clique no ícone de som do Windows e troque a saída pra uma que você não usa<span id="splitOthers"></span>.</li>
+      <li>No Discord, em Voz e Vídeo, troque a saída de Default pro seu fone.</li>
+      <li><label>Aqui, escolha o mesmo fone <select id="splitSpeaker"></select></label></li>
+      <li>Pare e compartilhe a tela de novo, com o áudio marcado.</li>
+    </ol>
+    <p id="splitState" role="status"></p>
+    <p>Quando terminar, volte a saída do Windows pro fone. Com a tela parada, o jogo toca só na outra.</p>
+    <form method="dialog"><button class="primary">Fechar</button></form>
+  </dialog>
+  <dialog id="padHelp" aria-labelledby="padTitle">
+    <h2 id="padTitle">Mostrar teclado e mouse</h2>
+    <p>O navegador não vê as teclas de outros programas. Quem faz isso é um programa pequeno, que só você precisa abrir. Não instala nada.</p>
+    <ol>
+      <li><a href="teclas/Telinha-Teclas.exe" download>Baixe o Telinha Teclas</a> e abra. O Windows pode avisar que não conhece o programa.</li>
+      <li>Nele, escolha o programa que você vai mostrar.</li>
+      <li>Se o navegador pedir pra acessar apps deste computador, permita.</li>
+    </ol>
+    <p role="status">Procurando o Telinha Teclas… Esta janela fecha sozinha quando achar.</p>
+    <p>Só aparecem as teclas do programa escolhido. Ainda assim, não digite senhas nele.</p>
+    <form method="dialog"><button class="secondary">Cancelar</button></form>
+  </dialog>
+  <div id="settings" role="region" aria-labelledby="settingsTitle" hidden>
+    <div class="top"><h2 id="settingsTitle">Ajustes</h2><button id="settingsClose" aria-label="Fechar os ajustes">✕</button></div>
+    <section id="voiceSettings">
+      <h3>Sua voz</h3>
+      <label class="field">Como o microfone abre <select id="voiceMode"></select></label>
+      <button class="secondary" id="pttKey" title="Trocar a tecla de apertar pra falar"></button>
+      <button class="secondary state" id="filter" aria-pressed="false">Filtro de ruído</button>
+    </section>
+    <section id="screenSettings">
+      <h3>Sua tela</h3>
+      <div class="two">
+        <label class="field">Resolução <select id="res"></select></label>
+        <label class="field">Quadros por segundo <select id="fps"></select></label>
+      </div>
+      <p>Dá pra trocar no meio da transmissão. 60 é bom pra jogo e vídeo. 15 é bom pra texto e economiza.</p>
+    </section>
+    <section>
+      <h3>Avisos sonoros</h3>
+      <label class="field">Bipes de entrar, sair, mutar e mensagem <select id="cues"></select></label>
+    </section>
+    <section>
+      <h3>Contagem de uso</h3>
+      <label class="check"><input type="checkbox" id="counting"> Contar meu uso sem dizer quem sou</label>
+      <p>Soma por quanto tempo a sala, a voz, a câmera e a tela ficam ligadas. Não vai nome, código da sala nem conversa, e o seu IP não fica guardado.</p>
+    </section>
+    <section>
+      <h3>Atalhos do teclado</h3>
+      <dl><dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>M</kbd></dt><dd>Mudo</dd><dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd></dt><dd>Sem ouvir</dd><dt><kbd>Esc</kbd></dt><dd>Fechar este painel</dd></dl>
+      <button class="quiet aboutOpen">Como a Telinha funciona</button>
+    </section>
+  </div>
+  <div id="controls" role="region" aria-label="Controles">
+    <p id="pttHint" hidden></p>
+    <button class="ctl danger-on" id="mic" aria-pressed="false" aria-keyshortcuts="Control+Shift+M"></button>
+    <button class="ctl danger-on" id="deaf" aria-pressed="false" aria-keyshortcuts="Control+Shift+D"></button>
+    <button class="ctl good-on" id="cam" aria-pressed="false"></button>
+    <button class="ctl good-on" id="share" aria-pressed="false"></button>
+    <button class="ctl good-on" id="padKeys" aria-pressed="false" hidden></button>
+    <button class="ctl good-on" id="padMouse" aria-pressed="false" hidden></button>
+    <button class="ctl" id="chatToggle" aria-expanded="false"></button>
+    <button class="ctl" id="invite" title="Copiar o link desta sala"></button>
+    <button class="ctl" id="settingsOpen" aria-expanded="false"></button>
+    <button class="ctl leave" id="leave"></button>
+  </div>
+  <aside id="chat" aria-labelledby="chatTitle" hidden>
+    <header><h2 id="chatTitle">Chat</h2><button id="chatClose" aria-label="Fechar o chat">✕</button></header>
+    <div id="messages" role="log" aria-label="Mensagens" tabindex="0"></div>
+    <form id="chatForm"><input id="chatInput" maxlength="2000" autocomplete="off" placeholder="Mensagem pra sala" aria-label="Mensagem pra sala"></form>
+  </aside>
+</div>
+
+<script type="module">
+import { getRelaySockets, joinRoom } from './trystero.js?v=6b94a59b102c'
+import { createRoom, guard, joinRelay, makePass, readInvite, readRules, rootOf, stretch, unlock } from './relay.js?v=6b94a59b102c'
+
+// `carimbar` fills this in on the published copy. Empty, as here, the page never looks for a newer one.
+const VERSION = '6b94a59b102c'
+
+// The Worker behind the optional Cloudflare mode. Empty hides the option.
+const SFU_URL = 'https://telinha-sfu.telinha-fff5a6.workers.dev'
+
+// In a room that approves who enters: 'a' lets anyone inside accept, 'c' only who created the room.
+// Each room keeps what it was created with.
+const WHO_ACCEPTS = 'c'
+
+// Our own entry in `people`; remote entries are keyed by Trystero's peerId.
+const selfId = 'self'
+
+const ICONS = {
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  deaf: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+  filter: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
+  cam: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  screen: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m9 10 3-3 3 3"/><path d="M12 13V7"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1m0-14.2L17 7M7 17l-2.1 2.1"/>',
+  corner: '<path d="M5 9V5h4"/><path d="M19 15v4h-4"/><path d="m5 5 14 14"/>',
+  leave: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  full: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  volume: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  keys: '<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 15.5h8"/>',
+  mouse: '<rect width="12" height="18" x="6" y="3" rx="6"/><path d="M12 3v7"/><path d="M6 10h12"/>',
+  pip: '<rect width="20" height="14" x="2" y="4" rx="2"/><rect width="8" height="6" x="12" y="10" rx="1"/>',
+}
+const SLASHED = new Set(['mic', 'deaf'])
+const icon = (name, cls = '', label = '') =>
+  `<svg viewBox="0 0 24 24" class="${cls}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${ICONS[name]}${SLASHED.has(name) ? '<path class="slash" d="m3 3 18 18"/>' : ''}</svg>`
+const $ = id => document.getElementById(id)
+const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild }
+
+// Opus only sends stereo, music-grade audio when the other side asks for it in its description.
+const setRemote = RTCPeerConnection.prototype.setRemoteDescription
+RTCPeerConnection.prototype.setRemoteDescription = function (desc) {
+  const pt = desc?.sdp?.match(/a=rtpmap:(\d+) opus\/48000/i)?.[1]
+  if (!pt) return setRemote.call(this, desc)
+  const sdp = desc.sdp.replace(new RegExp(`(a=fmtp:${pt} [^\\r\\n]*)`, 'g'), '$1;stereo=1;sprop-stereo=1;maxaveragebitrate=128000')
+  return setRemote.call(this, { type: desc.type, sdp })
+}
+
+// 128 random bits: the room code is also the signaling password, and relays see a hash of it.
+const newRoomCode = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+// The link is #code, then ~rules when the room is protected, then .invite when the room's screens go
+// through the host's Cloudflare.
+if (!location.hash) {
+  history.replaceState(null, '', `#${newRoomCode()}`)
+  sessionStorage.setItem('telinha:made', location.hash.slice(1))
+}
+const [address, ...inviteParts] = location.hash.slice(1).split('.')
+const [code, ...ruleParts] = address.split('~')
+let invite = inviteParts.join('.')
+const linkRules = readRules(ruleParts.join('~'))
+// The invite says the rules too, signed by the Worker. When the two differ, somebody changed the link.
+const broken = !linkRules || Boolean(invite) && (readInvite(invite).x ?? '') !== linkRules.text
+let rules = linkRules ?? readRules('')
+const madeHere = sessionStorage.getItem('telinha:made') === code
+// Another invite opened in this same tab changes only what comes after the #, and that alone never reloads a page.
+addEventListener('hashchange', () => location.reload())
+$('name').value = localStorage.getItem('telinha:name') ?? ''
+
+// Each person announces who they are and which of their streams is voice, camera and screen.
+// The page draws everything from `people` plus the streams that arrived, so arrival order never matters.
+const people = new Map()   // peerId -> { name, mic, deaf, voiceId, camId, screenId }
+const streams = new Map()  // streamId -> MediaStream received from a peer
+const views = new Map()    // peerId -> { card, audio, tile, meter, lastTalk }
+let relay = null, shares = {}
+let room, stateAction, inputAction, voice = null, cam = null, screen = null, micWanted = true, deaf = false, focusId = null, audioCtx
+
+// The mic opens always ('voz') or only while the push-to-talk key is held ('ptt').
+let voiceMode = localStorage.getItem('telinha:voiceMode') === 'ptt' ? 'ptt' : 'voz'
+let pttKey = localStorage.getItem('telinha:pttKey') ?? 'KeyV'
+let pttHeld = false, choosingKey = false
+const transmitting = () => !trying && micWanted && !deaf && (voiceMode === 'voz' || pttHeld)
+const openMic = () => { if (mic) mic.raw.enabled = mic.track.enabled = transmitting() }
+
+// Blips heard only here: falling means off or gone, rising means on or arrived.
+// Two notes for your own mic and headphones, a three-note chord for someone entering or leaving.
+const CUES = {
+  micOff: [660, 440], micOn: [440, 660], deafOn: [440, 294], deafOff: [294, 440],
+  join: [523, 659, 784], leave: [784, 659, 523], message: [988], ask: [988, 784, 988],
+}
+const CUE_GAIN = { normal: 0.15, baixo: 0.04, nenhum: 0 }
+$('cues').append(new Option('Normais', 'normal'), new Option('Baixinhos', 'baixo'), new Option('Desligados', 'nenhum'))
+$('cues').value = localStorage.getItem('telinha:cues') in CUE_GAIN ? localStorage.getItem('telinha:cues') : 'normal'
+$('cues').onchange = () => { localStorage.setItem('telinha:cues', $('cues').value); cue('join') }
+function cue(name) {
+  const loud = CUE_GAIN[$('cues').value]
+  if (!loud) return
+  const t0 = audioCtx.currentTime
+  CUES[name].forEach((hz, i) => {
+    const t = t0 + i * 0.08, osc = audioCtx.createOscillator(), gain = audioCtx.createGain()
+    osc.frequency.value = hz
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.exponentialRampToValueAtTime(loud, t + 0.01)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07)
+    osc.connect(gain).connect(audioCtx.destination)
+    osc.start(t)
+    osc.stop(t + 0.08)
+  })
+}
+
+// Devices: the mic picked in the lobby test is the one that joins, and the chosen output
+// plays every voice, screen and blip.
+let micId = localStorage.getItem('telinha:mic'), speakerId = localStorage.getItem('telinha:speaker')
+const VOICE = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+const getDevice = (id, how = VOICE) => navigator.mediaDevices.getUserMedia({ audio: { ...how, ...(id && { deviceId: { exact: id } }) } })
+  .catch(() => (id ? navigator.mediaDevices.getUserMedia({ audio: how }) : null))
+  .then(stream => stream?.getAudioTracks()[0] ?? null).catch(() => null)
+
+// The noise filter: RNNoise cleans the mic in place of the browser's own filter. Whatever goes wrong
+// with it, the mic opens as it would with the filter off.
+const FILTER_DEFAULT = true
+const FILTER_WAIT_MS = Number(new URLSearchParams(location.search).get('filterWaitMs') ?? 4000)
+let filterOn = (localStorage.getItem('telinha:filter') ?? (FILTER_DEFAULT ? 'on' : 'off')) === 'on'
+// `track` is what the others hear and `raw` is the device's own; without the filter they are the same.
+let effect = 'normal', trying = null // the effect others hear, and the one being tried: { name, text, over, done }
+let mic = null // { raw, track, filtered, node, close() }, and { plain, fx } with an effect on
+let filterFiles = null
+const loadFilter = () => filterFiles ??= (async () => {
+  const ctx = audioCtx.sampleRate === 48000 ? audioCtx : new AudioContext({ sampleRate: 48000 })
+  const wasm = fetch(`./voz/rnnoise.wasm?v=${VERSION}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))
+  await Promise.all([wasm, ctx.audioWorklet.addModule(`./voz/filtro.js?v=${VERSION}`)])
+  // A stopped context sends silence.
+  ctx.addEventListener('statechange', () => {
+    if (ctx.state === 'running') return
+    ctx.resume().catch(() => {})
+    setTimeout(() => { if (ctx.state !== 'running' && mic?.filtered) dropFilter() }, 1000)
+  })
+  return { ctx, wasm: await wasm }
+})().catch(e => { filterFiles = null; throw e })
+
+async function clean(raw, files) {
+  const { ctx, wasm } = await files
+  if (ctx.state !== 'running') await ctx.resume()
+  const node = new AudioWorkletNode(ctx, 'filtro', { channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1], processorOptions: { wasm } })
+  const close = () => { raw.stop(); node.disconnect(); node.port.postMessage('stop') }
+  try {
+    const source = ctx.createMediaStreamSource(new MediaStream([raw])), out = new MediaStreamAudioDestinationNode(ctx, { channelCount: 1 })
+    const [track] = out.stream.getAudioTracks()
+    source.connect(node).connect(out)
+    await new Promise((resolve, reject) => {
+      node.port.onmessage = e => e.data === 'ready' ? resolve() : reject(new Error(e.data))
+      node.onprocessorerror = () => { reject(new Error('worklet')); if (mic?.raw === raw) dropFilter() }
+    })
+    if (raw.readyState === 'ended') throw new Error('late')
+    return { raw, track, filtered: true, node, close: () => { close(); source.disconnect(); track.stop() } }
+  } catch (e) { close(); throw e }
+}
+const inTime = promise => Promise.race([promise, new Promise((_, reject) => setTimeout(reject, FILTER_WAIT_MS, new Error('late')))])
+async function getMic(id, files) {
+  if (files) {
+    const raw = await getDevice(id, { ...VOICE, noiseSuppression: false })
+    if (!raw) return null
+    try { return await inTime(clean(raw, files)) } catch { raw.stop() }
+  }
+  const raw = await getDevice(id)
+  return raw && { raw, track: raw, filtered: false, close: () => raw.stop() }
+}
+
+const NO_FILTER = 'O filtro de ruído não abriu aqui. Sua voz vai com o filtro do navegador.'
+const say = text => { if (room) toast(text, 5000); else $('lobbyHint').textContent = text }
+const closeMic = () => { stopTrying(); mic?.close(); mic = voice = null }
+async function replaceMic() {
+  await stopTrying()
+  const old = mic
+  let files = filterOn ? loadFilter() : null
+  files?.catch(() => {})
+  // Chrome ignores new settings for a device that is still open, so the old mic closes first, once the filter is here.
+  if (old && files) await inTime(files).catch(() => { files = null })
+  if (room) old?.close()
+  else closeMic()
+  let next = await getMic(micId, files)
+  if (!next) return voice && say('O microfone não abriu de novo e ninguém te ouve. Tente outra vez pelo botão do filtro.')
+  if (effect !== 'normal') next = await dress(next, effect, dropEffect).catch(() => { dropEffect(); return next })
+  mic = next
+  if (room) openMic()
+  if (!voice) voice = new MediaStream([next.track])
+  else sendInstead(old.track)
+  if (lobbyMeter) lobbyMeter = meter(voice)
+  if (filterOn && !mic.filtered) say(NO_FILTER)
+}
+// The others keep the same stream, so nothing is negotiated again.
+function sendInstead(track) {
+  voice.removeTrack(track)
+  voice.addTrack(mic.track)
+  if (!room) return
+  if (viaRelay(voice)) relay.connection(voice)?.getSenders()[0].replaceTrack(mic.track).catch(() => {})
+  else room.replaceTrack(track, mic.track).catch(() => {})
+  views.get(selfId).meter = null
+  reconcile(selfId)
+}
+// One at a time, so a second click in the meantime never leaves a mic open behind.
+let micTurn = Promise.resolve()
+const useMic = (again = false) => micTurn = micTurn.catch(() => {}).then(() => voice && !again ? null : replaceMic()).then(paintFilter).then(paintEffects)
+function paintFilter() {
+  const on = mic ? mic.filtered : filterOn
+  $('filterLobby').checked = on
+  $('filter').setAttribute('aria-pressed', on)
+  $('filter').disabled = !voice
+}
+function setFilter(on) {
+  filterOn = on
+  $('filter').disabled = true
+  return voice ? useMic(true) : paintFilter()
+}
+const dropFilter = () => { setFilter(false); say(NO_FILTER) }
+$('filterLobby').onchange = $('filter').onclick = () => {
+  const on = !(mic ? mic.filtered : filterOn)
+  localStorage.setItem('telinha:filter', on ? 'on' : 'off')
+  setFilter(on)
+}
+paintFilter()
+
+// Voice effects, for fun. They come after the filter and nothing of them is loaded before one is picked.
+// The choice is not saved, so nobody joins a later call with a robot's voice by surprise.
+const EFFECTS = { normal: 'Normal', grave: 'Grave', agudo: 'Agudo', robo: 'Robô', radio: 'Rádio', eco: 'Eco' }
+const NO_EFFECT = 'O efeito não abriu aqui. Sua voz vai normal.'
+async function dress(plain, name, broken) {
+  const wearing = import(`./voz/efeitos.js?v=${VERSION}`).then(({ wear }) =>
+    wear(plain.node?.context ?? audioCtx, plain.node ?? audioCtx.createMediaStreamSource(new MediaStream([plain.raw])), name, broken))
+  try {
+    const fx = await inTime(wearing)
+    return { ...plain, plain, fx, track: fx.track, close: () => { fx.close(); plain.close() } }
+  } catch (e) { wearing.then(fx => fx.close(), () => {}); throw e }
+}
+async function wearEffect() {
+  const old = mic
+  if (!old) return
+  try {
+    if (effect === 'normal') mic = old.plain ?? old
+    else if (old.fx) await inTime(old.fx.set(effect))
+    else mic = await dress(old, effect, dropEffect)
+  } catch { return dropEffect() }
+  if (mic === old) return
+  if (room) openMic()
+  sendInstead(old.track)
+  if (lobbyMeter) lobbyMeter = meter(voice)
+  if (mic === old.plain) old.fx.close()
+}
+function setEffect(name) {
+  effect = name
+  paintEffects()
+  if (room) reconcile(selfId)
+  micTurn = micTurn.catch(() => {}).then(wearEffect)
+}
+function dropEffect() {
+  if (effect !== 'normal') setEffect('normal')
+  say(NO_EFFECT)
+}
+
+// "Ouvir antes" records a copy of the mic with the effect and plays it only here. The room hears
+// nothing from this person meanwhile: neither the test nor what the speakers give back to the mic.
+const TRY_MS = 4000
+async function runTrial({ name, over: { signal } }) {
+  const stopped = new Promise((_, reject) => signal.addEventListener('abort', reject))
+  stopped.catch(() => {})
+  const orStop = promise => Promise.race([promise, stopped])
+  const raw = mic.raw.clone(), player = new Audio()
+  raw.enabled = true
+  const copy = (mic.filtered ? inTime(clean(raw, loadFilter())) : Promise.resolve({ raw, close: () => raw.stop() })).then(plain => dress(plain, name, () => trying?.over.abort()).catch(e => { plain.close(); throw e }))
+  const tell = text => { trying.text = text; paintEffects() }
+  try {
+    const { track } = await orStop(copy), recorder = new MediaRecorder(new MediaStream([track]))
+    const recorded = new Promise(resolve => { recorder.ondataavailable = e => resolve(e.data) })
+    recorder.start()
+    tell('Fale alguma coisa. Gravando por 4 segundos…')
+    await orStop(new Promise(resolve => setTimeout(resolve, TRY_MS)))
+    recorder.stop()
+    player.src = URL.createObjectURL(await orStop(recorded))
+    raw.stop()
+    sink(player)
+    tell('Tocando só pra você…')
+    await orStop(player.play())
+    await orStop(new Promise(resolve => { player.onended = resolve }))
+  } catch { if (!signal.aborted) say('O teste do efeito não abriu aqui.') } finally {
+    raw.stop()
+    copy.then(it => it.close(), () => {})
+    player.pause()
+    URL.revokeObjectURL(player.src)
+    trying = null
+    paintEffects()
+    if (room) applyAudio()
+  }
+}
+const stopTrying = () => { trying?.over.abort(); return trying?.done }
+async function tryEffect(name) {
+  const last = trying?.name
+  await stopTrying()
+  if (last === name) return
+  if (!voice && !room) await testMic()
+  if (!voice || trying) return
+  trying = { name, over: new AbortController(), text: 'Abrindo…' }
+  paintEffects()
+  if (room) applyAudio()
+  trying.done = runTrial(trying)
+}
+
+const [effectButton, effectMenu] = $('effects').children
+function openEffects(open, refocus = true) {
+  if (effectMenu.hidden !== open) return
+  effectMenu.hidden = !open
+  effectButton.setAttribute('aria-expanded', open)
+  if (open) {
+    effectMenu.querySelector('.use[aria-pressed="true"]').focus()
+    effectMenu.scrollIntoView({ block: 'nearest' })
+  } else { stopTrying(); if (refocus) effectButton.focus() }
+}
+effectMenu.prepend(...Object.entries(EFFECTS).map(([name, label]) => {
+  const row = h(`<div><button type="button" class="use" data-effect="${name}">${label}</button>${name === 'normal' ? '' : `<button type="button" class="try" data-effect="${name}"></button>`}</div>`)
+  row.querySelector('.use').onclick = () => { openEffects(false); if (name !== effect) setEffect(name) }
+  if (name !== 'normal') row.querySelector('.try').onclick = () => tryEffect(name)
+  return row
+}))
+function paintEffects() {
+  $('effects').classList.toggle('on', effect !== 'normal')
+  effectButton.disabled = Boolean(room) && !voice
+  effectButton.firstChild.textContent = effect === 'normal' ? 'Sem efeito' : `Efeito: ${EFFECTS[effect]}`
+  for (const b of effectMenu.querySelectorAll('.use')) b.setAttribute('aria-pressed', b.dataset.effect === effect)
+  for (const b of effectMenu.querySelectorAll('.try')) { const on = b.dataset.effect === trying?.name; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Parar' : 'Ouvir antes'; b.setAttribute('aria-label', `${b.textContent}: ${EFFECTS[b.dataset.effect]}`) }
+  const status = effectMenu.querySelector('p')
+  status.classList.toggle('now', Boolean(trying))
+  status.textContent = trying?.text ?? 'O teste é só pra você: enquanto ele grava e toca, a sala não te ouve. O efeito acaba quando você fecha a página.'
+}
+paintEffects()
+effectButton.onclick = () => openEffects(effectMenu.hidden)
+$('effects').onkeydown = e => {
+  if (e.key === 'Escape') { if (!effectMenu.hidden) { e.preventDefault(); openEffects(false) } }
+  else if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+    e.preventDefault()
+    if (effectMenu.hidden) return openEffects(true)
+    const rows = [...effectMenu.querySelectorAll('div')], i = rows.findIndex(row => row.contains(e.target)), kind = e.target.className
+    const to = rows[i + (e.key === 'ArrowDown' ? 1 : -1)]
+    ;(to?.querySelector(`.${kind || 'use'}`) ?? to?.firstChild)?.focus()
+  }
+}
+document.addEventListener('pointerdown', e => { if (!$('effects').contains(e.target)) openEffects(false, false) })
+
+const sink = el => { if (speakerId && el.setSinkId) el.setSinkId(speakerId).catch(() => {}) }
+
+async function fillDevices() {
+  const devices = await navigator.mediaDevices.enumerateDevices()
+  const fill = (select, kind, current) => {
+    select.replaceChildren(...devices.filter(d => d.kind === kind).map((d, i) => new Option(d.label || `Dispositivo ${i + 1}`, d.deviceId)))
+    if (current && [...select.options].some(o => o.value === current)) select.value = current
+  }
+  fill($('micSelect'), 'audioinput', mic?.raw.getSettings().deviceId ?? micId)
+  fill($('speakerSelect'), 'audiooutput', speakerId)
+  $('speakerRow').hidden = !('setSinkId' in HTMLMediaElement.prototype) || !$('speakerSelect').options.length
+  $('devices').hidden = false
+}
+let lobbyMeter
+async function testMic() {
+  audioCtx ??= new AudioContext()
+  await useMic()
+  if (!voice) return void ($('lobbyHint').textContent = 'O navegador não liberou o microfone. Dá pra entrar só ouvindo.')
+  lobbyMeter = meter(voice)
+  await fillDevices()
+  $('testMic').hidden = true
+}
+setInterval(() => {
+  if (!lobbyMeter || $('lobby').hidden) return
+  lobbyMeter.analyser.getFloatTimeDomainData(lobbyMeter.buf)
+  const rms = Math.sqrt(lobbyMeter.buf.reduce((a, x) => a + x * x, 0) / lobbyMeter.buf.length)
+  $('lobbyLevel').style.width = `${Math.min(100, rms * 400)}%`
+}, 80)
+$('testMic').onclick = testMic
+$('micSelect').onchange = async e => {
+  micId = e.target.value
+  localStorage.setItem('telinha:mic', micId)
+  await useMic(true)
+}
+async function setSpeaker(id) {
+  speakerId = id
+  localStorage.setItem('telinha:speaker', id)
+  document.querySelectorAll('audio, video').forEach(sink)
+  await audioCtx.setSinkId?.(id).catch(() => {})
+}
+$('speakerSelect').onchange = async e => {
+  await setSpeaker(e.target.value)
+  cue('join')
+}
+
+const myState = () => ({
+  name: $('name').value.trim(),
+  mic: Boolean(voice) && micWanted && !deaf && !trying,
+  deaf,
+  voiceId: voice?.id ?? null,
+  camId: cam?.id ?? null,
+  screenId: screen?.id ?? null,
+  shares,
+  videoCap: videoLimit(),
+  pads: screen ? pads : {},
+})
+
+const hue = id => Math.round([...id].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261) * 137.508) % 360
+
+function view(id) {
+  if (views.has(id)) return views.get(id)
+  const card = h(`<div class="tile person" role="listitem" data-id="${id}">
+    <video class="cam" playsinline autoplay muted></video>
+    <div class="avatar" aria-hidden="true" style="background:hsl(${hue(id)} 50% 38%)"></div>
+    <div class="label">${icon('mic', 'i-mic', 'Microfone desligado')}${icon('deaf', 'i-deaf', 'Sem ouvir')}<span></span></div>
+    ${id === selfId ? '' : `<label class="tools" title="Volume da voz">${icon('volume')}<input type="range" min="0" max="1" step="0.05" value="1"></label>`}
+  </div>`)
+  const v = { card, audio: null, tile: null, meter: null, lastTalk: -Infinity }
+  card.querySelector('input')?.addEventListener('input', e => { if (v.audio) v.audio.volume = e.target.value })
+  $('grid').append(card)
+  views.set(id, v)
+  return v
+}
+
+function reconcile(id) {
+  const p = people.get(id)
+  if (!p) return
+  const mine = id === selfId
+  const v = view(id)
+  v.card.querySelector('.label span').textContent = mine ? `${p.name} (você)${effect === 'normal' ? '' : ` · ${EFFECTS[effect]}`}` : p.name || 'Entrando…'
+  v.card.querySelector('.tools input')?.setAttribute('aria-label', `Volume de ${p.name}`)
+  v.card.querySelector('.avatar').textContent = (p.name || '?')[0].toUpperCase()
+  v.card.dataset.mic = p.mic
+  if (!p.mic) v.card.dataset.speaking = false
+  v.card.dataset.deaf = p.deaf
+
+  const voiceStream = mine ? voice : streams.get(p.voiceId)
+  if (voiceStream && v.meter?.stream !== voiceStream) v.meter = meter(voiceStream)
+  if (!mine && voiceStream && v.audio?.srcObject !== voiceStream) {
+    v.audio?.remove()
+    v.audio = Object.assign(new Audio(), { srcObject: voiceStream, autoplay: true, muted: deaf })
+    sink(v.audio)
+    v.audio.volume = v.card.querySelector('input').value
+    v.card.append(v.audio)
+  }
+
+  const camStream = mine ? cam : streams.get(p.camId)
+  const camVideo = v.card.querySelector('video.cam'), face = camStream?.getVideoTracks().length ? camStream : null
+  if (camVideo.srcObject !== face) camVideo.srcObject = face
+  v.card.dataset.cam = Boolean(face)
+
+  const screenStream = mine ? screen : streams.get(p.screenId)
+  const showing = screenStream?.getVideoTracks().length ? screenStream : null
+  if ((v.tile?.querySelector('video').srcObject ?? null) !== showing) {
+    v.tile?.remove()
+    v.tile = showing && screenTile(id, showing)
+  }
+  if (v.tile) {
+    const what = mine ? 'Sua tela' : `Tela de ${p.name}`
+    v.tile.querySelector('.label span').textContent = what
+    v.tile.setAttribute('aria-label', what)
+    v.tile.querySelector('.tools input')?.setAttribute('aria-label', `Volume da ${what.toLowerCase().replace(p.name.toLowerCase(), p.name)}`)
+    placePads(v.tile, p.pads)
+  }
+  layout()
+}
+
+function screenTile(id, stream) {
+  const mine = id === selfId
+  const tile = h(`<div class="tile screen${mine ? ' mine' : ''}" data-screen="${id}">
+    <video playsinline autoplay></video>
+    <div class="pads"${mine ? '' : ' aria-hidden="true"'}>${KEYBOARD}${MOUSE}</div>
+    <div class="label">${icon('screen', 'i-screen')}<span></span></div>
+    <div class="tools"><button class="pin">Destacar</button>${mine ? '' : `${icon('volume')}<input type="range" min="0" max="1" step="0.05" value="1" title="Volume da tela">`}
+      ${!mine && document.pictureInPictureEnabled ? `<button class="pip" title="Janela flutuante" aria-label="Janela flutuante">${icon('pip')}</button>` : ''}
+      <button class="full" title="Tela cheia" aria-label="Tela cheia">${icon('full')}</button></div>
+  </div>`)
+  const video = tile.querySelector('video')
+  Object.assign(video, { srcObject: stream, muted: mine || deaf })
+  sink(video)
+  const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : (tile.requestFullscreen?.() ?? video.webkitEnterFullscreen?.()))
+  tile.querySelector('input')?.addEventListener('input', e => { video.volume = e.target.value })
+  tile.querySelector('.tools').onclick = e => e.stopPropagation()
+  tile.querySelector('.full').onclick = fullscreen
+  tile.querySelector('.pin').onclick = () => { focusId = id; layout(); tile.querySelector('.full').focus() }
+  const pip = tile.querySelector('.pip')
+  if (pip) pip.onclick = () => (document.pictureInPictureElement === video ? document.exitPictureInPicture() : video.requestPictureInPicture())
+  tile.onclick = () => { focusId = id; layout() }
+  tile.ondblclick = e => { if (!e.target.closest('.tools, .pad')) fullscreen() }
+  // The picture rarely fills the tile, and the pads belong to the picture.
+  const cover = () => {
+    const { clientWidth: W, clientHeight: H } = tile, ratio = video.videoWidth / video.videoHeight || 16 / 9
+    const w = Math.min(W, H * ratio), ht = w / ratio
+    Object.assign(tile.querySelector('.pads').style, { left: `${(W - w) / 2}px`, top: `${(H - ht) / 2}px`, width: `${w}px`, height: `${ht}px` })
+  }
+  video.addEventListener('resize', cover)
+  new ResizeObserver(cover).observe(tile)
+  if (mine) for (const name in PADS) dragPad(tile.querySelector(`.${name}`), name)
+  $('grid').append(tile)
+  return tile
+}
+
+// == Keyboard and mouse of who shares ==
+// A page sees no key while another program is in front, so a small Windows program (teclas/Teclas.cs) tells this page,
+// over a socket that never leaves the computer. Everyone gets the list of what is down now: scan codes, with 0x100
+// for the extended keys, and 0x1001 and up for the mouse. `pads` says what is showing and where, from 0 to 1.
+const PADS = { keys: { x: 0, y: 1 }, mouse: { x: .5, y: 1 } }
+const HELPER = 'ws://127.0.0.1:47615'
+// Rows of "code label width", by position. The labels are the Brazilian layout's.
+const KEYBOARD = `<div class="pad keys" hidden>${[
+  '1 Esc|59 F1|60 F2|61 F3|62 F4|63 F5|64 F6|65 F7|66 F8|67 F9|68 F10|87 F11|88 F12|339 Del',
+  "41 '|2 1|3 2|4 3|5 4|6 5|7 6|8 7|9 8|10 9|11 0|12 -|13 =|14 ⌫ 1.7",
+  '15 Tab 1.5|16 Q|17 W|18 E|19 R|20 T|21 Y|22 U|23 I|24 O|25 P|26 ´|27 [|28 Enter 1.8',
+  '58 Caps 1.8|30 A|31 S|32 D|33 F|34 G|35 H|36 J|37 K|38 L|39 Ç|40 ~|43 ]',
+  '42 Shift 1.4|86 \\|44 Z|45 X|46 C|47 V|48 B|49 N|50 M|51 ,|52 .|53 ;|115 /|54 Shift 1.6',
+  '29 Ctrl 1.3|347 Win|56 Alt|57 _ 5|312 AltGr 1.2|285 Ctrl 1.3|331 ←|328 ↑|336 ↓|333 →',
+].map(row => `<div>${row.split('|').map(k => { const [code, label, w = 1] = k.split(' '); return `<i data-code="${code}" style="--w:${w}">${label === '_' ? '' : label}</i>` }).join('')}</div>`).join('')}</div>`
+const MOUSE = `<div class="pad mouse" hidden><svg viewBox="0 0 60 90">
+  <path d="M30 3C14 3 4 14 4 30v5h26z" data-code="4097"/><path d="M30 3c16 0 26 11 26 27v5H30z" data-code="4098"/>
+  <path d="M4 37h52v22c0 16-10 28-26 28S4 75 4 59z"/><rect x="25" y="12" width="10" height="17" rx="5" data-code="4099"/>
+  <path d="m30 4 5 6H25z" data-code="4102"/><path d="m30 37 5-6H25z" data-code="4103"/>
+  <rect x="1" y="52" width="6" height="11" rx="2" data-code="4100"/><rect x="1" y="39" width="6" height="11" rx="2" data-code="4101"/></svg></div>`
+const spots = { ...PADS, ...JSON.parse(localStorage.getItem('telinha:pads') ?? '{}') }
+let pads = {}
+const unit = n => Math.min(1, Math.max(0, Number(n) || 0))
+function placePads(tile, where) {
+  for (const name in PADS) {
+    const pad = tile.querySelector(`.${name}`), at = where?.[name]
+    pad.hidden = !at
+    if (!at) continue
+    pad.style.setProperty('--x', unit(at.x))
+    pad.style.setProperty('--y', unit(at.y))
+  }
+}
+function showInput(id, codes) {
+  if (!Array.isArray(codes)) return
+  const on = new Set(codes.map(String))
+  for (const key of views.get(id)?.tile?.querySelectorAll('[data-code]') ?? []) key.classList.toggle('on', on.has(key.dataset.code))
+}
+const PAD_NAMES = { keys: 'teclado', mouse: 'mouse' }
+function dragPad(pad, name) {
+  let from = null, told = 0
+  const moveTo = (x, y) => {
+    pads[name] = spots[name] = { x: unit(x), y: unit(y) }
+    placePads(pad.closest('.tile'), pads)
+  }
+  const keep = () => { localStorage.setItem('telinha:pads', JSON.stringify(spots)); publish() }
+  const hop = h(`<button class="hop" aria-label="Mudar o ${PAD_NAMES[name]} de canto. As setas movem aos poucos" title="Mudar de canto (as setas movem aos poucos)">${icon('corner')}</button>`)
+  pad.append(hop)
+  hop.onpointerdown = e => e.stopPropagation()
+  hop.onclick = () => {
+    const { x, y } = pads[name], corners = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    moveTo(...corners[(corners.findIndex(([a, b]) => a === Math.round(x) && b === Math.round(y)) + 1) % 4])
+    keep()
+  }
+  hop.onkeydown = e => {
+    const step = { ArrowLeft: [-.05, 0], ArrowRight: [.05, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[e.key]
+    if (!step) return
+    e.preventDefault()
+    moveTo(pads[name].x + step[0], pads[name].y + step[1])
+    keep()
+  }
+  pad.onclick = e => e.stopPropagation()
+  pad.onpointerdown = e => {
+    if (e.button) return
+    pad.setPointerCapture(e.pointerId)
+    from = { px: e.clientX, py: e.clientY, ...pads[name] }
+  }
+  pad.onpointermove = e => {
+    if (!from || !pads[name]) return
+    const room = pad.parentNode.getBoundingClientRect(), own = pad.getBoundingClientRect()
+    moveTo(from.x + (e.clientX - from.px) / (room.width - own.width), from.y + (e.clientY - from.py) / (room.height - own.height))
+    if (performance.now() - told > 150) { told = performance.now(); publish() }
+  }
+  pad.onpointerup = pad.onpointercancel = () => {
+    if (!from) return
+    from = null
+    keep()
+  }
+}
+
+let helper = null, wantedPad = null, sentInput = '[]'
+function tellInput(all) {
+  const codes = all.filter(code => code >= 0x1000 ? pads.mouse : pads.keys), now = JSON.stringify(codes)
+  if (now === sentInput) return
+  sentInput = now
+  inputAction.send(codes)
+  showInput(selfId, codes)
+}
+function listen() {
+  if (helper || !screen || !wantedPad && !pads.keys && !pads.mouse) return
+  const ws = helper = new WebSocket(HELPER)
+  ws.onopen = () => { if (wantedPad) { pads[wantedPad] = spots[wantedPad]; wantedPad = null; $('padHelp').close(); publish() } }
+  ws.onmessage = ({ data }) => tellInput(JSON.parse(data))
+  ws.onclose = () => {
+    if (helper !== ws) return
+    helper = null
+    tellInput([])
+    if (wantedPad) { if (!$('padHelp').open) $('padHelp').showModal() }
+    else if (pads.keys || pads.mouse) { pads = {}; publish(); toast('O Telinha Teclas fechou. Teclado e mouse não aparecem mais.', 6000) }
+  }
+}
+setInterval(() => { if (wantedPad) listen() }, 1500)
+function togglePad(name) {
+  if (pads[name]) delete pads[name]
+  else if (helper?.readyState === WebSocket.OPEN) pads[name] = spots[name]
+  else if (!/Win/.test(navigator.platform)) return toast('Mostrar teclado e mouse só funciona no Windows, por enquanto.', 6000)
+  else { wantedPad = name; return listen() }
+  if (!pads.keys && !pads.mouse) stopPads()
+  publish()
+}
+function stopPads() {
+  const ws = helper
+  helper = wantedPad = null
+  tellInput([])
+  pads = {}
+  ws?.close()
+}
+$('padHelp').onclose = () => { if (wantedPad) stopPads() }
+
+// People asking to enter. Rows stay put as others come and go, so the keyboard keeps its place.
+const askRows = new Map() // id -> row
+function paintAsks(asks) {
+  for (const [id, row] of askRows) if (!asks.some(a => a.id === id)) {
+    const focused = row.contains(document.activeElement)
+    row.remove()
+    askRows.delete(id)
+    if (focused) $('asks').querySelector('button')?.focus()
+  }
+  for (const { id, name } of asks) if (!askRows.has(id)) {
+    const row = h('<div><span></span><button>Aceitar</button><button>Recusar</button></div>')
+    const [yes, no] = row.querySelectorAll('button')
+    row.firstChild.textContent = `${name} quer entrar`
+    yes.onclick = () => (relay?.all ? relay : door).accept(id)
+    no.onclick = () => (relay?.all ? relay : door).refuse(id)
+    askRows.set(id, row)
+    $('asks').append(row)
+    cue('ask')
+  }
+}
+
+function layout() {
+  const sharing = [...views].filter(([, v]) => v.tile).map(([id]) => id)
+  if (!sharing.includes(focusId)) focusId = sharing.find(id => id !== selfId) ?? sharing[0] ?? null
+  $('stage').classList.toggle('focus', Boolean(focusId))
+  for (const [id, v] of views) {
+    if (!v.tile) continue
+    v.tile.classList.toggle('focused', id === focusId)
+    v.tile.setAttribute('role', id === focusId ? 'group' : 'listitem')
+    // Moving a playing video within the document does not pause it.
+    const home = id === focusId ? $('focusSlot') : $('grid')
+    if (v.tile.parentElement !== home) home.append(v.tile)
+  }
+  $('count').textContent = `${people.size} na sala`
+  document.title = people.size > 1 ? `(${people.size}) Telinha` : 'Telinha'
+  if (people.size > 1) aloneSince = null
+  else aloneSince ??= performance.now()
+  paintAlone()
+  fitGrid()
+}
+
+// Alone in the room: point at the invite, and after a while offer to look for the others again,
+// since the public relays sometimes take long to bring people together.
+const RETRY_AFTER_MS = Number(new URLSearchParams(location.search).get('retryAfterMs') ?? 20000)
+let aloneSince = null
+function paintAlone() {
+  const box = $('alone')
+  box.hidden = aloneSince === null
+  if (box.hidden) return
+  const late = performance.now() - aloneSince > RETRY_AFTER_MS
+  box.querySelector('span').textContent = strangers && !proven ? `Alguém tentou entrar com outra senha.${madeHere ? '' : ' Confira se a sua está certa.'}`
+    : rules.password && !madeHere && !proven ? 'Ninguém respondeu. A sala pode estar vazia, ou a sua senha está errada.'
+    : late ? 'Ainda sozinho. Se alguém já entrou e vocês não se veem:'
+    : 'Ninguém mais por aqui ainda.'
+  const button = box.querySelector('button')
+  button.textContent = late ? 'Procurar de novo' : 'Copiar convite'
+  button.onclick = late ? reconnect : () => $('invite').click()
+}
+setInterval(() => room && paintAlone(), 1000)
+
+// Pick the column count that gives the biggest 16:9 tile that still fits in both directions.
+function fitGrid() {
+  const grid = $('grid'), n = grid.children.length
+  if (!n || $('stage').classList.contains('focus')) return
+  const gap = parseFloat(getComputedStyle(grid).columnGap), W = grid.clientWidth, H = grid.clientHeight
+  let best = 0
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols)
+    best = Math.max(best, Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows) * 16 / 9))
+  }
+  grid.style.setProperty('--tile-w', `${Math.floor(best)}px`)
+}
+new ResizeObserver(fitGrid).observe($('grid'))
+
+function drop(id) {
+  const v = views.get(id)
+  v?.card.remove(); v?.tile?.remove(); v?.audio?.remove()
+  views.delete(id)
+  const p = people.get(id)
+  streams.delete(p?.voiceId); streams.delete(p?.camId); streams.delete(p?.screenId)
+  people.delete(id)
+  watchShares()
+  layout()
+}
+
+// Speaking indicator: one analyser per voice stream, polled by a single timer.
+function meter(stream) {
+  const analyser = audioCtx.createAnalyser()
+  analyser.fftSize = 512
+  audioCtx.createMediaStreamSource(stream).connect(analyser)
+  return { stream, analyser, buf: new Float32Array(analyser.fftSize) }
+}
+setInterval(() => {
+  for (const [id, v] of views) {
+    if (!v.meter) continue
+    v.meter.analyser.getFloatTimeDomainData(v.meter.buf)
+    const rms = Math.sqrt(v.meter.buf.reduce((a, x) => a + x * x, 0) / v.meter.buf.length)
+    const mic = Boolean(people.get(id)?.mic)
+    if (mic && rms > 0.02) v.lastTalk = performance.now()
+    v.card.dataset.speaking = mic && performance.now() - v.lastTalk < 300
+  }
+}, 80)
+
+function publish(to) {
+  const s = myState()
+  people.set(selfId, s)
+  stateAction.send(s, to ? { target: to } : undefined)
+  reconcile(selfId)
+  paintControls()
+  paintNews()
+}
+
+function applyAudio() {
+  openMic()
+  for (const [id, v] of views) {
+    if (id === selfId) continue
+    if (v.audio) v.audio.muted = deaf
+    if (v.tile) v.tile.querySelector('video').muted = deaf
+  }
+  publish()
+}
+
+function paintControls() {
+  const s = people.get(selfId)
+  $('mic').setAttribute('aria-pressed', !s.mic)
+  $('mic').disabled = !voice || Boolean(trying)
+  $('mic').title = !voice ? 'Sem microfone' : trying ? 'Fechado durante o teste do efeito' : s.mic ? 'Mutar (Ctrl+Shift+M)' : 'Desmutar (Ctrl+Shift+M)'
+  $('deaf').setAttribute('aria-pressed', deaf)
+  $('deaf').title = deaf ? 'Voltar a ouvir (Ctrl+Shift+D)' : 'Ensurdecer (Ctrl+Shift+D)'
+  $('cam').setAttribute('aria-pressed', Boolean(cam))
+  $('cam').title = cam ? 'Desligar câmera' : 'Ligar câmera'
+  $('share').setAttribute('aria-pressed', Boolean(screen))
+  $('share').title = screen ? 'Parar de compartilhar' : 'Compartilhar tela'
+  for (const [id, name, label] of [['padKeys', 'keys', 'teclado'], ['padMouse', 'mouse', 'mouse']]) {
+    $(id).hidden = !screen
+    $(id).setAttribute('aria-pressed', Boolean(pads[name]))
+    $(id).title = pads[name] ? `Esconder o ${label}` : `Mostrar o ${label} na sua tela`
+  }
+}
+
+// The sharer picks resolution and frame rate apart. Everything else follows from them: what each
+// viewer's encoder may spend grows with pixels per second (1080p at 30 fps gets about 4 Mbps), and
+// the encoder keeps motion smooth at 60 fps and text sharp at 15.
+const NATIVE = { w: Math.round(window.screen.width * devicePixelRatio), h: Math.round(window.screen.height * devicePixelRatio) }
+const HEIGHTS = [1080, 720, 480].filter(h => h < NATIVE.h)
+const FPS = [15, 30, 60]
+$('res').replaceChildren(new Option(`Original · ${NATIVE.w}×${NATIVE.h}`, 'original'), ...HEIGHTS.map(h => new Option(`${h}p`, h)))
+$('fps').replaceChildren(...FPS.map(f => new Option(`${f} fps`, f)))
+const savedRes = localStorage.getItem('telinha:res')
+$('res').value = [...$('res').options].some(o => o.value === savedRes) ? savedRes : HEIGHTS.includes(1080) ? '1080' : 'original'
+$('fps').value = FPS.includes(Number(localStorage.getItem('telinha:fps'))) ? localStorage.getItem('telinha:fps') : '30'
+function quality() {
+  const fps = Number($('fps').value)
+  const h = $('res').value === 'original' ? NATIVE.h : Number($('res').value)
+  const w = $('res').value === 'original' ? NATIVE.w : Math.round(h * 16 / 9)
+  return {
+    w, h, fps,
+    kbps: Math.min(12000, Math.max(300, Math.round(w * h * fps / 14000 / 100) * 100)),
+    hint: fps >= 60 ? 'motion' : 'detail',
+    degrade: fps >= 60 ? 'maintain-framerate' : fps <= 15 ? 'maintain-resolution' : 'balanced',
+  }
+}
+
+// What this tab spends, sampled from the connections' own counters, and a cap on screen video.
+const LIMITS = { '': 'Sem limite', 4000: 'Até 4 Mbps', 2000: 'Até 2 Mbps', 1000: 'Até 1 Mbps', 500: 'Até 0,5 Mbps' }
+$('videoLimit').replaceChildren(...Object.entries(LIMITS).map(([v, label]) => new Option(label, v)))
+$('videoLimit').value = localStorage.getItem('telinha:videoLimit') ?? ''
+const videoLimit = () => Number($('videoLimit').value) || null
+$('videoLimit').onchange = () => {
+  localStorage.setItem('telinha:videoLimit', $('videoLimit').value)
+  publish()
+  applyQuality()
+}
+// Two panels over the room, one at a time. Esc closes, and the keyboard goes back to the button that opened it.
+const PANELS = { usage: 'usagePanel', settingsOpen: 'settings' }
+function openPanel(button, open) {
+  for (const [b, panel] of Object.entries(PANELS)) {
+    const on = b === button && open
+    if (!on && $(panel).contains(document.activeElement)) $(b).focus()
+    $(panel).hidden = !on
+    $(b).setAttribute('aria-expanded', on)
+  }
+}
+for (const b in PANELS) $(b).onclick = () => openPanel(b, $(PANELS[b]).hidden)
+$('settingsOpen').addEventListener('click', () => {
+  if ($('settings').hidden) return
+  if (voice) fillDevices()
+  $('settingsClose').focus()
+})
+$('settingsClose').onclick = () => openPanel('settingsOpen', false)
+addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) openPanel(null, false) })
+
+const PRESSURE = { nominal: 'tranquilo', fair: 'moderado', serious: 'pesado', critical: 'no limite' }
+let pressure = null
+if ('PressureObserver' in window) {
+  new PressureObserver(([r]) => { pressure = r.state }).observe('cpu').catch(() => {})
+}
+const rate = kbps => (kbps >= 1000 ? `${(kbps / 1000).toFixed(1).replace('.', ',')} Mbps` : `${Math.round(kbps)} kbps`)
+const LIMITED = { cpu: 'freada pela CPU', bandwidth: 'freada pela rede', other: 'freada' }
+const counters = new WeakMap()
+let spent = 0, lastSample = performance.now()
+async function sampleUsage() {
+  const now = performance.now(), secs = (now - lastSample) / 1000
+  lastSample = now
+  let up = 0, down = 0, video = null
+  const connections = [...Object.values(room.getPeers()).map(p => p.connection), ...(relay?.connections ?? [])]
+  for (const pc of connections) {
+    if (!pc) continue
+    const stats = await pc.getStats().catch(() => new Map())
+    let sent = 0, recv = 0
+    for (const s of stats.values()) {
+      if (s.type === 'transport') { sent += s.bytesSent ?? 0; recv += s.bytesReceived ?? 0 }
+      if (s.type === 'outbound-rtp' && s.kind === 'video' && (s.frameHeight ?? 0) >= (video?.h ?? 0))
+        video = { w: s.frameWidth, h: s.frameHeight, fps: s.framesPerSecond ?? 0, why: s.qualityLimitationReason }
+    }
+    const last = counters.get(pc) ?? { sent, recv }
+    counters.set(pc, { sent, recv })
+    up += sent - last.sent
+    down += recv - last.recv
+  }
+  spent += up + down
+  const upK = (up * 8) / 1000 / secs, downK = (down * 8) / 1000 / secs
+  const cpuBound = video?.why === 'cpu'
+  $('usage').textContent = `↑ ${rate(upK)}  ↓ ${rate(downK)}`
+  $('usage').classList.toggle('hot', cpuBound || pressure === 'serious' || pressure === 'critical')
+  $('uUp').textContent = rate(upK)
+  $('uDown').textContent = rate(downK)
+  $('uTotal').textContent = spent > 1e9 ? `${(spent / 1e9).toFixed(2).replace('.', ',')} GB` : `${Math.round(spent / 1e6)} MB`
+  $('uScreen').textContent = !screen ? 'não está compartilhando'
+    : !video?.h ? 'ninguém assistindo'
+    : `${video.h}p · ${Math.round(video.fps)} fps${LIMITED[video.why] ? ` · ${LIMITED[video.why]}` : ''}`
+  $('uCpu').textContent = pressure ? PRESSURE[pressure] : 'o navegador não informa'
+  const hint = cpuBound || (screen && (pressure === 'serious' || pressure === 'critical'))
+    ? 'O computador está no limite pra codificar sua tela. Menos resolução ou menos fps aliviam a CPU.'
+    : video?.why === 'bandwidth' ? 'Sua internet não dá conta da qualidade escolhida. Um limite de vídeo menor deixa a imagem estável.' : ''
+  $('uHint').hidden = !hint
+  $('uHint').textContent = hint
+}
+setInterval(() => room && sampleUsage(), 2000)
+
+async function applyQuality() {
+  const peers = Object.entries(room.getPeers())
+  const mine = videoLimit() ? videoLimit() / Math.max(1, peers.length) : Infinity
+  const camTrack = cam?.getVideoTracks()[0]
+  if (viaRelay(cam)) relay.rate(cam, single(cam))
+  if (camTrack) for (const [id, { connection: pc }] of viaRelay(cam) ? [['sfu', { connection: relay.connection(cam) }]] : peers) for (const s of pc?.getSenders() ?? []) {
+    if (s.track !== camTrack) continue
+    const p = s.getParameters()
+    const kbps = Math.max(150, Math.min(CAM.kbps, mine, Number(people.get(id)?.videoCap) || Infinity))
+    for (const e of p.encodings) e.maxBitrate = kbps * 1000
+    s.setParameters(p).catch(() => {})
+  }
+  if (!screen) return
+  const q = quality()
+  const [track] = screen.getVideoTracks()
+  track.contentHint = q.hint
+  await track.applyConstraints({ width: { max: q.w }, height: { max: q.h }, frameRate: { max: q.fps } }).catch(() => {})
+  // Through the SFU there is a single copy for everyone, so one viewer's cap cannot apply.
+  relay?.rate(screen, single(screen))
+  const out = viaRelay(screen) ? [['sfu', { connection: relay.connection(screen) }]] : peers
+  for (const [id, { connection: pc }] of out) for (const s of pc?.getSenders() ?? []) {
+    if (s.track !== track) continue
+    const theirs = Number(people.get(id)?.videoCap) || Infinity
+    const kbps = id === 'sfu' ? single(screen) - SCREEN_AUDIO_KBPS : Math.max(150, Math.min(q.kbps, mine, theirs))
+    const p = s.getParameters()
+    p.degradationPreference = q.degrade
+    for (const e of p.encodings) Object.assign(e, { maxBitrate: kbps * 1000, maxFramerate: q.fps })
+    s.setParameters(p).catch(() => {})
+  }
+}
+
+// A face needs far less than a screen: 640×360 at 30 fps, about 0.6 Mbps per person watching.
+const CAM = { w: 640, h: 360, fps: 30, kbps: 600 }
+async function startCam() {
+  cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: CAM.w }, height: { ideal: CAM.h }, frameRate: { max: CAM.fps } } })
+  cam.getVideoTracks()[0].addEventListener('ended', stopCam)
+  publish()
+  send(cam)
+}
+function stopCam() {
+  if (!cam) return
+  unsend(cam)
+  cam.getTracks().forEach(t => t.stop())
+  cam = null
+  publish()
+}
+$('cam').onclick = () => {
+  if (cam) return stopCam()
+  tryCam()
+}
+const tryCam = () => startCam().catch(e => toast(e.name === 'NotAllowedError' ? 'O navegador não liberou a câmera.' : e.name === 'NotFoundError' ? 'Nenhuma câmera encontrada.' : `Não deu pra ligar a câmera: ${e.message}`, 5000))
+
+// Sharing the whole PC's sound takes everything on Windows' default output: Discord, and on
+// Windows 10 also Telinha itself, since Chrome only leaves itself out from Windows 11 on.
+// Someone who keeps only the game on that output hears it back from here, on the headset they chose.
+let pcSound = null // { track, echo, app } while a whole screen is being shared; track is null without sound
+// Chrome can take one program's sound only from Windows 11 on, which reports version 13 or later.
+let oneApp = false
+navigator.userAgentData?.getHighEntropyValues?.(['platformVersion']).then(v => { oneApp = v.platform === 'Windows' && parseInt(v.platformVersion) >= 13 }).catch(() => {})
+async function outputs() {
+  const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput')
+  const real = all.filter(d => !['default', 'communications'].includes(d.deviceId))
+  const system = all.find(d => d.deviceId === 'default')
+  // Chrome names the default entry "Default - <device>", in the system's language.
+  const standard = real.find(d => system?.label.endsWith(d.label)) ?? null
+  const mine = real.find(d => d.deviceId === speakerId) ?? null
+  return { real, standard, mine, apart: Boolean(standard && mine && standard !== mine) }
+}
+async function paintPcSound() {
+  const { real, standard, mine, apart } = await outputs()
+  const short = d => d.label.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i, '')
+  const others = real.filter(d => d !== mine).map(short)
+  $('splitOthers').textContent = others.length ? `. Neste PC há: ${others.join(', ')}` : ''
+  $('splitSpeaker').replaceChildren(...mine ? [] : [Object.assign(new Option('Escolher…', ''), { disabled: true })], ...real.map(d => new Option(short(d), d.deviceId)))
+  $('splitSpeaker').value = mine?.deviceId ?? ''
+  $('splitState').className = apart ? 'good' : ''
+  $('splitState').textContent = apart ? `Separado. O Windows toca em ${short(standard)}, e a Telinha no ${short(mine)}.`
+    : real.length < 2 ? 'Este PC só tem uma saída de som, então não dá pra separar por aqui.'
+    : mine ? `Ainda junto. O Windows e a Telinha usam ${short(mine)}.` : 'Falta escolher o seu fone aqui.'
+  $('pcSound').hidden = !pcSound
+  if (!pcSound) return
+  // Played on the same output it is taken from, the sound would feed back on itself.
+  if (apart && pcSound.track && !pcSound.app && !pcSound.echo) {
+    const echo = pcSound.echo = Object.assign(new Audio(), { autoplay: true, id: 'pcEcho' })
+    const moved = await echo.setSinkId(speakerId).then(() => true, () => false)
+    if (pcSound?.echo === echo) {
+      if (moved) { echo.srcObject = new MediaStream([pcSound.track.clone()]); document.body.append(echo) }
+      else pcSound.echo = null
+    }
+  }
+  if (!apart || pcSound.app) stopEcho()
+  if (!pcSound) return
+  $('pcApp').hidden = !oneApp
+  $('pcCut').hidden = !pcSound.track
+  $('pcHow').hidden = oneApp || !pcSound.track
+  if (!pcSound.track) return void ($('pcSound').querySelector('span').textContent = 'Sua tela está indo sem som.')
+  const on = pcSound.track.enabled
+  $('pcSound').querySelector('span').textContent = !on ? 'Sua tela está indo sem som.'
+    : pcSound.app ? 'Vai só o som do programa que você escolheu.'
+    : apart ? `Vai só o som que toca em ${short(standard)}. Você ouve por aqui.` : 'O som do PC inteiro está indo, com o Discord e a Telinha juntos.'
+  $('pcCut').textContent = on ? 'Cortar o som' : 'Voltar o som'
+  $('pcHow').textContent = apart ? 'Ajustar' : 'Mandar só o jogo'
+}
+function stopEcho() {
+  if (!pcSound?.echo) return
+  pcSound.echo.srcObject?.getTracks().forEach(t => t.stop())
+  pcSound.echo.remove()
+  pcSound.echo = null
+}
+// A second capture, of the program's window, only for its sound: the screen goes on as it was.
+async function pickAppSound() {
+  const picked = await navigator.mediaDevices.getDisplayMedia({
+    video: { displaySurface: 'window', frameRate: { max: 1 } },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    windowAudio: 'window', systemAudio: 'exclude', selfBrowserSurface: 'exclude', monitorTypeSurfaces: 'exclude',
+  })
+  const [sound] = picked.getAudioTracks()
+  if (!pcSound || !sound) {
+    picked.getTracks().forEach(t => t.stop())
+    if (pcSound) toast('Veio sem som. Escolha a janela do programa e ligue o áudio dela antes de confirmar.', 7000)
+    return
+  }
+  stopEcho()
+  pcSound.app?.getTracks().forEach(t => t.stop())
+  screen.getAudioTracks().forEach(t => t.stop())
+  unsend(screen)
+  screen = new MediaStream([...screen.getVideoTracks(), sound])
+  pcSound = { track: sound, echo: null, app: picked }
+  sound.addEventListener('ended', () => { if (pcSound?.track === sound) toast('O som do programa parou. Escolha de novo se precisar.', 6000) })
+  publish()
+  send(screen)
+  paintPcSound()
+}
+$('pcApp').onclick = () => pickAppSound().catch(e => e.name !== 'NotAllowedError' && toast(`Não deu pra pegar o som: ${e.message}`, 5000))
+$('pcCut').onclick = () => { pcSound.track.enabled = !pcSound.track.enabled; paintPcSound() }
+$('pcHow').onclick = async () => { await paintPcSound(); $('split').showModal() }
+$('splitSpeaker').onchange = async e => { stopEcho(); await setSpeaker(e.target.value); paintPcSound() }
+navigator.mediaDevices?.addEventListener('devicechange', () => { if (pcSound || $('split').open) paintPcSound() })
+
+async function startScreen() {
+  screen = await navigator.mediaDevices.getDisplayMedia({
+    video: { width: { max: quality().w }, height: { max: quality().h }, frameRate: { max: quality().fps } },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, restrictOwnAudio: true },
+    systemAudio: 'include',
+    windowAudio: 'window',
+  })
+  screen.getVideoTracks()[0].addEventListener('ended', stopScreen)
+  shareAgain = false
+  publish()
+  send(screen)
+  focusId = selfId
+  layout()
+  const [sound] = screen.getAudioTracks()
+  if ((sound || oneApp) && screen.getVideoTracks()[0].getSettings().displaySurface === 'monitor') { pcSound = { track: sound ?? null, echo: null, app: null }; paintPcSound() }
+  // Firefox and browsers built on it, such as Zen, share the picture only (bugzilla 1541425).
+  if (!sound) toast(/Firefox\//.test(navigator.userAgent) ? 'Este navegador não manda o som da tela. Pra mandar, abra a Telinha no Edge ou no Chrome.' : 'Sem som. Pra mandar o som, pare e marque "Compartilhar áudio".', 8000)
+}
+function stopScreen() {
+  if (!screen) return
+  stopPads()
+  $('padHelp').close()
+  unsend(screen)
+  if (pcSound?.echo) toast('Pra voltar a ouvir o PC, troque a saída do Windows de volta pro seu fone.', 8000)
+  stopEcho()
+  pcSound?.app?.getTracks().forEach(t => t.stop())
+  pcSound = null
+  $('pcSound').hidden = true
+  screen.getTracks().forEach(t => t.stop())
+  screen = null
+  publish()
+}
+
+// With Cloudflare on, a stream goes up once and everyone watches it from there: the screen always,
+// and voice and camera too when the host sends everything that way. Who sends announces
+// `shares` (stream id -> share id) with the rest of their state, and each viewer asks the room for it.
+const SCREEN_AUDIO_KBPS = 128
+const viaRelay = stream => Boolean(relay && stream) && (relay.all || stream === screen)
+const single = stream => stream === voice ? SCREEN_AUDIO_KBPS
+  : Math.max(300, Math.min(stream === cam ? CAM.kbps : quality().kbps, videoLimit() ?? Infinity)) + (stream === cam ? 0 : SCREEN_AUDIO_KBPS)
+const current = stream => [voice, cam, screen].includes(stream)
+async function send(stream) {
+  if (!viaRelay(stream)) room.addStream(stream)
+  else if (!relay.ready) return stream === screen && toast('Conectando à Cloudflare. Sua tela aparece pros outros em seguida.', 4000)
+  else {
+    const mine = relay
+    let id
+    try { id = await mine.share(stream, single(stream)) } catch (e) {
+      if (!current(stream) || relay !== mine || e.message === 'lost') return
+      if (stream === voice) return setTimeout(() => relay === mine && mine.ready && send(stream), 3000)
+      stream === screen ? stopScreen() : stopCam()
+      return toast(`A Cloudflare não recebeu sua ${stream === cam ? 'câmera' : 'tela'}. Tente de novo.`, 6000)
+    }
+    if (!current(stream) || relay !== mine) return
+    shares[stream.id] = id
+    publish()
+  }
+  if (stream === voice) return
+  applyQuality()
+  setTimeout(applyQuality, 1000)
+}
+function unsend(stream) {
+  if (viaRelay(stream)) relay.unshare(stream)
+  else room.removeStream(stream)
+  delete shares[stream.id]
+}
+const sendToRelay = () => { for (const s of [voice, cam, screen]) if (viaRelay(s)) send(s) }
+
+const watched = new Set()
+function watchShares() {
+  const wanted = new Map([...people].filter(([id]) => id !== selfId).flatMap(([id, p]) => Object.entries(p.shares ?? {}).map(([streamId, share]) => [share, { id, streamId }])))
+  for (const share of watched) if (!wanted.has(share)) { watched.delete(share); relay?.unwatch(share) }
+  if (!relay?.ready) return
+  for (const [share, from] of wanted) if (!watched.has(share)) { watched.add(share); watchShare(share, from) }
+}
+async function watchShare(share, { id, streamId }, attempt = 0) {
+  const mine = relay
+  const live = () => relay === mine && mine.ready && watched.has(share) && people.get(id)?.shares?.[streamId] === share
+  try {
+    const stream = await mine.watch(share)
+    if (!live()) return
+    streams.set(streamId, stream)
+    reconcile(id)
+  } catch {
+    if (!live()) return
+    if (attempt < 3) return setTimeout(() => live() && watchShare(share, { id, streamId }, attempt + 1), 1000 * 2 ** attempt)
+    const what = { [people.get(id).voiceId]: 'ouvir', [people.get(id).camId]: 'abrir a câmera de' }[streamId] ?? 'abrir a tela de'
+    toast(`Não deu pra ${what} ${people.get(id).name}.`, 5000)
+  }
+}
+const CLOSED = {
+  invite: 'Este convite não vale mais pra Cloudflare.', full: 'A sala da Cloudflare está cheia.', closed: 'A sala da Cloudflare já fechou.',
+  host: 'O host encerrou a Cloudflare.', hostGone: 'O host saiu e a Cloudflare foi encerrada.', expired: 'A sala da Cloudflare venceu.',
+  limit: 'O limite de consumo foi atingido e a Cloudflare foi encerrada.', key: 'A Cloudflare não aceitou o App ID ou o App Secret.',
+  replaced: 'Esta sala foi aberta pelo host em outro lugar.', keyGone: 'A Cloudflare não tem mais a chave desta sala.',
+  old: 'A Cloudflare desta Telinha ainda não sabe proteger salas. Desmarque as proteções ou escolha o modo direto.',
+}
+// Answers to someone still at the door of a protected room.
+const OUTSIDE = {
+  wrong: 'Senha errada.', tries: 'Senha errada vezes demais. Espere 10 minutos e tente de novo.',
+  refused: 'Não deixaram você entrar.',
+  gone: 'Esta sala não existe mais. Peça outra pra quem criou.', full: 'A sala está cheia.',
+}
+const waitText = ms => { const min = Math.ceil(ms / 60000); return min > 90 ? `${Math.ceil(min / 60)} horas` : min === 1 ? '1 minuto' : `${min} minutos` }
+const gb = bytes => (bytes / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+const clearRoom = () => { for (const id of [...people.keys()]) if (id !== selfId) drop(id) }
+// Resolves on the first answer from the room: ready, or an Error with the reason it closed.
+function startRelay(token, key) {
+  return new Promise((resolve, reject) => {
+    const mine = relay = joinRelay({ url: SFU_URL, token, key, door: rules.text && { rules, pass, name: $('name').value.trim() }, on: {
+      waiting() { proven = true; hosts = 1; $('waitNote').hidden = true; paintWait() },
+      inside() { proven = true; letIn() },
+      asks(list) { if (relay === mine) paintAsks(list) },
+      ready() { resolve(); $('cfPanel').hidden = !mine.host; if (room && relay === mine) { sendToRelay(); watchShares() } },
+      lost() {
+        if (relay !== mine) return
+        shares = {}
+        watched.clear()
+        publish()
+        toast('A conexão com a Cloudflare caiu. Tentando de novo…', 4000)
+      },
+      closed(reason) {
+        reject(new Error(reason))
+        if (relay !== mine) return
+        if (!inside && OUTSIDE[reason] && (mine.all || reason !== 'full')) return goBack(OUTSIDE[reason])
+        if (screen) stopScreen()
+        const all = mine.all
+        relay = null
+        shares = {}
+        watched.clear()
+        $('cfPanel').hidden = true
+        if (!room) return
+        if (all) { clearRoom(); connect() } else publish()
+        toast(`${CLOSED[reason] ?? OUTSIDE[reason] ?? 'A Cloudflare foi encerrada.'} ${all ? 'Tentando seguir direto entre vocês.' : 'Voz e chat seguem, e novas telas vão direto entre vocês.'}`, 8000)
+      },
+      usage({ total, limit }) { $('cfPanel').hidden = false; $('uCf').textContent = `${gb(total)} de ${gb(limit)} GB` },
+    } })
+    mine.all = readInvite(token).a === true
+  })
+}
+async function hostRoom() {
+  const key = { appId: $('cfApp').value.trim(), secret: $('cfSecret').value.trim(), limitGB: Number($('cfLimit').value) }
+  if (!key.appId || !key.secret) throw new Error('empty')
+  const made = await createRoom(SFU_URL, { max: Number($('cfMax').value), all: picked() === 'all', rules, pass })
+  await startRelay(made.host, key)
+  $('cfApp').value = $('cfSecret').value = ''
+  setInvite(made.invite)
+}
+function setInvite(token) {
+  invite = token
+  writeLink()
+}
+const writeLink = () => history.replaceState(null, '', `#${code}${rules.text && `~${rules.text}`}${invite && `.${invite}`}`)
+$('cf').hidden = !SFU_URL || !madeHere || Boolean(invite)
+// The kind of room and its rules are chosen once, so changing them means another room.
+$('cfNew').hidden = madeHere && !invite
+$('cfNew').onclick = () => {
+  history.replaceState(null, '', location.pathname + location.search)
+  location.reload()
+}
+
+// Dots are people, the purple line is the screen and the green one is everything else.
+function drawing(mode) {
+  const friends = [44, 100, 156], cloud = mode !== 'p2p', through = mode === 'all'
+  const line = (kind, ...at) => `<path class="${kind}" d="M${at.join(' ')}"/>`
+  const lines = [
+    ...(cloud ? [line('tela', 62, 94, 132, 94), ...friends.map(y => line('tela', 188, 94, 262, y - 6))] : friends.map(y => line('tela', 62, 94, 262, y - 6))),
+    ...(through ? [line('voz', 62, 107, 132, 107), ...friends.map(y => line('voz', 188, 107, 262, y + 7))]
+      : [...friends.map(y => cloud ? line('voz', 50, y < 100 ? 84 : 116, y === 100 ? 'Q160 160 262 108' : `Q100 ${y < 100 ? 34 : 166} 262 ${y}`) : line('voz', 62, 107, 262, y + 7)), line('voz', 280, 62, 280, 82), line('voz', 280, 118, 280, 138), line('voz', 298, 48, 'Q322 100 298 152')]),
+  ]
+  const who = (x, y, name) => `<circle class="who" cx="${x}" cy="${y}" r="18"/><text x="${x}" y="${y + 4}">${name}</text>`
+  const about = { p2p: 'Sua tela vai de você direto pra cada amigo, uma cópia pra cada um. A voz vai direto entre todos.',
+    screen: 'Sua tela vai uma vez pra Cloudflare, que repassa pra cada amigo. A voz vai direto entre todos.',
+    all: 'Sua tela e sua voz vão uma vez pra Cloudflare, que repassa pra cada amigo.' }[mode]
+  return `<svg viewBox="0 0 320 212" role="img" aria-label="${about}">${lines.join('')}
+    ${cloud ? '<rect class="cloud" x="122" y="80" width="76" height="40" rx="20"/><text x="160" y="104">Cloudflare</text>' : ''}
+    ${who(44, 100, 'Você')}${friends.map((y, i) => who(280, y, ['Ana', 'Bia', 'Caio'][i])).join('')}
+    ${line('tela', 62, 196, 88, 196)}<text class="key" x="94" y="200">Tela</text>${line('voz', 140, 196, 166, 196)}<text class="key" x="172" y="200">Voz, câmera e chat</text></svg>`
+}
+for (const way of document.querySelectorAll('#about .way')) way.querySelector('.draw').innerHTML = drawing(way.dataset.mode)
+for (const button of document.querySelectorAll('.aboutOpen')) button.onclick = () => { $('about').showModal(); $('about').scrollTop = 0 }
+$('about').onclick = e => { if (e.target === $('about')) $('about').close() }
+
+// The kind of room: chosen by who creates it, and written in the invite for everyone else.
+const picked = () => document.querySelector('[name=mode]:checked').value
+function paintMode() {
+  const mode = invite ? (readInvite(invite).a ? 'all' : 'screen') : picked()
+  $('cfFields').hidden = $('cf').hidden || mode === 'p2p'
+  $('cfLimits').textContent = `(${$('cfLimit').value} GB por mês, ${$('cfMax').value} pessoas)`
+  $('guide').replaceChildren(document.querySelector(`#about .way[data-mode=${mode}]`).cloneNode(true))
+  $('guide').querySelector('h3').outerHTML = $('guide').querySelector('h3').outerHTML.replaceAll('h3>', 'h2>')
+}
+paintMode()
+$('cf').onchange = () => { paintMode(); $('lobbyError').hidden = true }
+// A field the browser wants to point at may be inside something closed.
+$('entry').addEventListener('invalid', e => { for (let box = e.target; (box = box.parentElement?.closest('details'));) box.open = true }, true)
+$('cfRevoke').onclick = async () => {
+  try {
+    setInvite(await relay.revoke())
+    // Whoever is in now keeps a link that works, so their own reload comes back. Whoever comes later is not told.
+    stateAction.send({ ...myState(), invite })
+    toast('Convite trocado. Copie o novo pra chamar mais gente.', 5000)
+  } catch { toast('Não deu pra trocar o convite.') }
+}
+$('cfClose').onclick = () => relay?.close().catch(() => {})
+// Only this page has the host's token, and the room closes a minute after its host is gone.
+const warnHost = e => { if (relay?.host && room) e.preventDefault() }
+addEventListener('beforeunload', warnHost)
+
+// What the eye gets from the tiles, said to who listens to the page.
+const tell = text => { $('heard').append(Object.assign(document.createElement('p'), { textContent: text })); while ($('heard').children.length > 4) $('heard').firstChild.remove() }
+let toastTimer
+function toast(text, ms = 1800) {
+  if (!$('wait').hidden) { $('waitNote').textContent = text; $('waitNote').hidden = false; return }
+  $('toast').textContent = text
+  $('toast').classList.add('on')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => $('toast').classList.remove('on'), ms)
+}
+
+$('entry').onsubmit = async e => {
+  e.preventDefault()
+  $('join').disabled = true
+  localStorage.setItem('telinha:name', $('name').value.trim())
+  audioCtx ??= new AudioContext()
+  if (speakerId) audioCtx.setSinkId?.(speakerId).catch(() => {})
+  await useMic()
+  try {
+    if (choosing) await setRules()
+    else if (rules.password && !(await ready).secret) await usePassword(false)
+  } catch ({ message, wait }) {
+    $('lobbyError').textContent = wait ? `Você errou a senha vezes demais. Tente de novo em ${waitText(wait)}.` : OUTSIDE[message] ?? 'Não deu pra conferir a senha agora. Tente de novo.'
+    $('lobbyError').hidden = false
+    $('join').disabled = false
+    if (message === 'wrong') $('password').select()
+    return
+  }
+  await ready
+  if (picked() !== 'p2p' && !relay) {
+    try { await hostRoom() } catch ({ message }) {
+      $('lobbyError').textContent = message === 'empty' ? 'Preencha o App ID e o App Secret.' : message === 'limit' ? 'O limite deste mês já foi atingido pra esse app.' : CLOSED[message] ?? 'Não deu pra falar com a Cloudflare. Tente de novo.'
+      $('lobbyError').hidden = false
+      $('join').disabled = false
+      if (['empty', 'key'].includes(message)) $($('cfApp').value.trim() ? 'cfSecret' : 'cfApp').focus()
+      return
+    }
+  }
+  sessionStorage.setItem('telinha:been', code)
+
+  openMic()
+  if (rules.text) writeLink()
+  enter(invite)
+  if (inside) tellMic()
+}
+function tellMic() {
+  if (!voice) toast('Sem microfone: você está só ouvindo.', 4000)
+  else if (filterOn && !mic.filtered) say(NO_FILTER)
+}
+function enter(token) {
+  $('lobby').hidden = true
+  inside = !rules.text || (rules.approval ? Boolean(pass.chain) : madeHere || Boolean(saved) || proven && !readInvite(token ?? '').a)
+  waitingSince = performance.now()
+  $(inside ? 'call' : 'wait').hidden = false
+  if (!inside) { paintWait(); $('giveUp').focus() }
+  $('voiceSettings').append($('devices'), $('effectRow'))
+  openEffects(false, false)
+  if (token && SFU_URL && !relay) startRelay(token).catch(() => {})
+  connect()
+  paintEffects()
+  startUse()
+}
+
+// == The door of a protected room ==
+// `pass` is who we are in this room: our key, the chain that says we were accepted, and the stretched password.
+// It leaves memory only while this tab reloads, so atualizar and F5 come back without asking again. Nobody else
+// has it, and neither does a copy of the tab. Leaving with the button drops it, except for who made the room.
+const PASS = 'telinha:pass', NOTE = 'telinha:note', PASS_MS = 10 * 60000
+const CHECKING_MS = Number(new URLSearchParams(location.search).get('checkingMs') ?? 15000)
+let pass = null, door = null, inside = false
+let proven = false     // the password is right: the Worker said so, or somebody inside answered
+let strangers = false  // somebody with another password tried
+let hosts = 0, waitingSince = 0
+const choosing = madeHere && !rules.text
+const roomKey = () => `${code}~${rules.text}`
+let saved = JSON.parse(sessionStorage.getItem(PASS))
+sessionStorage.removeItem(PASS)
+if (saved?.room !== roomKey() || Date.now() - saved.at > PASS_MS) saved = null
+proven = rules.counted && Boolean(saved?.secret)
+addEventListener('pagehide', () => {
+  if (pass?.chain || pass?.secret && (proven || inside || saved)) sessionStorage.setItem(PASS, JSON.stringify({ ...pass.save(), room: roomKey(), at: Date.now() }))
+})
+addEventListener('pageshow', () => sessionStorage.removeItem(PASS))
+const ready = rules.text ? makePass(saved).then(made => pass = made) : null
+
+// Who creates picks the rules once, on entering: from then on they are part of the link and of the room's key.
+async function setRules() {
+  const password = $('askPassword').checked, approval = $('askApproval').checked
+  if (!password && !approval) { rules = readRules(''); pass = null; return }
+  pass = await makePass()
+  rules = readRules(`${password ? 'p' : ''}${approval ? WHO_ACCEPTS + await rootOf(pass.pub) : ''}`)
+  if (approval) pass.chain = [{ k: pass.pub }]
+  if (password) await usePassword(true)
+}
+async function usePassword(create) {
+  const secret = await stretch($('password').value, roomKey())
+  pass.secret = rules.counted ? await unlock(SFU_URL, roomKey(), secret, create) : secret
+  proven = rules.counted
+}
+function paintRules() {
+  const password = choosing ? $('askPassword').checked : rules.password && !(pass ?? saved)?.secret
+  const approval = choosing ? $('askApproval').checked : rules.approval && !(pass ?? saved)?.chain
+  const creating = choosing && sessionStorage.getItem('telinha:been') !== code
+  $('title').textContent = creating ? 'Criar uma sala' : madeHere ? 'Voltar pra sua sala' : 'Entrar na sala'
+  $('how').textContent = creating ? 'Voz, câmera e tela com seus amigos, direto no navegador.' : madeHere ? 'O link continua o mesmo.' : 'Você recebeu um convite da Telinha. Ponha seu nome e entre.'
+  $('join').textContent = creating ? 'Criar sala' : 'Entrar na sala'
+  $('rules').hidden = !choosing && !password && !approval
+  $('rulesTitle').textContent = choosing ? 'Quem pode entrar' : 'Esta sala é protegida'
+  $('openNote').hidden = !choosing || password || approval
+  for (const id of ['askPassword', 'askApproval']) $(id).parentElement.hidden = !choosing
+  $('passwordRow').hidden = !password
+  $('passwordLabel').textContent = choosing ? 'Senha (6 letras ou mais)' : 'Senha da sala'
+  $('password').required = password
+  $('password').minLength = choosing ? 6 : 0
+  // Who creates has nobody to say it was mistyped, so there it shows.
+  $('peekRow').hidden = choosing
+  $('password').classList.toggle('secret', !choosing && !$('peek').checked)
+  $('rulesNote').hidden = choosing ? !password && !approval : !approval
+  $('rulesNote').textContent = choosing ? 'Copie o link só depois de criar. Ele muda quando a sala é protegida.' : `${rules.longest === 2 ? 'Quem criou a sala' : 'Alguém de dentro'} precisa aceitar você.`
+}
+paintRules()
+$('peek').onchange = $('askPassword').onchange = $('askApproval').onchange = () => { paintRules(); $('lobbyError').hidden = true }
+
+function paintWait() {
+  if ($('wait').hidden) return
+  const late = performance.now() - waitingSince > CHECKING_MS
+  const checking = rules.password && (!proven || !rules.approval)
+  // Over P2P nobody can tell an empty room from a wrong password. Without approval, waiting more has no use.
+  if (checking && late && !rules.approval) return letIn()
+  const who = rules.longest === 2 ? 'quem criou a sala' : 'alguém'
+  $('waitTitle').textContent = checking && !late ? 'Conferindo a senha…' : `Aguardando ${who} aceitar…`
+  $('waitText').textContent = checking ? (late ? 'Ninguém respondeu ainda. A sala pode estar vazia, ou a sua senha está errada.' : 'Procurando quem está na sala.')
+    : hosts ? 'Quem está na sala já viu seu nome. Você entra assim que aceitarem.'
+    : late ? `Não achei ${who === 'alguém' ? 'ninguém de dentro' : who}. A sala pode estar vazia. Deixe aberto pra entrar quando voltarem.` : 'Procurando quem está na sala.'
+}
+setInterval(paintWait, 500)
+function letIn() {
+  if (inside) return
+  inside = true
+  $('wait').hidden = true
+  $('call').hidden = false
+  aloneSince &&= performance.now()
+  layout()
+  relay?.knock()
+  tellMic()
+}
+// Back to the lobby with a fresh page, since Trystero often fails to bring the same two tabs together twice.
+let going = false
+function goBack(text) {
+  if (going) return
+  going = true
+  if (!proven) pass.secret = null
+  sessionStorage.setItem(NOTE, text)
+  closeMic()
+  location.reload()
+}
+$('giveUp').onclick = () => goBack('')
+
+// A wrong password shows as someone who is there and cannot be understood. Trystero reports it only on the side
+// that receives the offer, which random ids decide. On the other side, the relays bring the others' calls and
+// no answer ever comes. Someone else may be the one who has it wrong, so whoever is right gets time to connect.
+function watchPassword(joined) {
+  const sockets = new WeakSet()
+  let me, called = null, failed = null, signals = false
+  joined.getSelf().then(self => { me = self.peerId })
+  joined.onError(e => { if (e.code === 'decrypt-failed') failed ??= performance.now() })
+  const hear = ({ data }) => {
+    let said = null
+    try { const [kind, , event] = JSON.parse(data); if (kind === 'EVENT') said = JSON.parse(event.content) } catch {}
+    if (!me || !said?.peerId || said.peerId === me) return
+    called ??= performance.now()
+    // An offer from someone with a higher id may be dropped without being read, so it proves nothing.
+    signals ||= Boolean(said.answer || said.offer && said.peerId < me)
+  }
+  const timer = setInterval(() => {
+    if (proven) return clearInterval(timer)
+    for (const ws of Object.values(getRelaySockets())) if (!sockets.has(ws)) { sockets.add(ws); ws.addEventListener('message', hear) }
+    const now = performance.now()
+    if (Object.keys(joined.getPeers()).length || !(failed && now - failed > 5000 || called && !signals && now - called > 8000)) return
+    strangers = true
+    if (!inside) goBack('Senha errada. Ela não bate com a de quem está na sala.')
+  }, 300)
+}
+
+// The password is part of the key that encrypts the meeting itself, so with another one nobody ever connects.
+function join() {
+  if (!rules.text) return joinRoom({ appId: 'telinha-p2p-v1', password: code, identity: 'none', relayConfig: { urls: RELAYS, redundancy: RELAYS.length } }, code)
+  const name = `${roomKey()}~` // not what a page from before the rules would make of this link
+  const joined = joinRoom({ appId: 'telinha-p2p-v1', password: JSON.stringify([name, pass.secret]), identity: 'none', relayConfig: { urls: RELAYS, redundancy: RELAYS.length } }, name)
+  if (rules.password && !rules.counted) watchPassword(joined)
+  if (!rules.approval) return joined
+  paintAsks([])
+  const mine = door = guard(joined, { rules, pass, name: $('name').value.trim(), on: {
+    met() { proven = true },
+    inside() { if (door === mine) letIn() },
+    refused() { setTimeout(() => { if (door === mine && !inside) goBack(OUTSIDE.refused) }, 2000) },
+    asks(list) { if (door === mine && !relay?.all) paintAsks(list) },
+    hosts(n) { if (door === mine) { hosts = n; paintWait() } },
+  } })
+  return door.room
+}
+
+// Relays that let two peers meet, measured 2026-12-11. Trystero's own pick for our appId had
+// three of five dead (login required, allow-list, down), leaving two to carry every room.
+const RELAYS = ['wss://nos.lol', 'wss://relay.primal.net', 'wss://relay.snort.social',
+  'wss://nostr.mom', 'wss://nostr.data.haus', 'wss://nostr.sathoarder.com']
+
+function connect() {
+  // identity 'none': every tab is its own person, as before, and no signing key is stored.
+  room = relay?.all ? relay.room : join()
+  stateAction = room.makeAction('state')
+  stateAction.onMessage((s, { peerId: id }) => {
+    const old = people.get(id), capChanged = old?.videoCap !== s.videoCap
+    if (s.name && !old?.name) tell(`${s.name} entrou`)
+    if (Boolean(s.screenId) !== Boolean(old?.screenId)) tell(`${s.name} ${s.screenId ? 'está mostrando a tela' : 'parou de mostrar a tela'}`)
+    people.set(id, s)
+    if (s.invite && relay && readInvite(s.invite).r === readInvite(invite).r) setInvite(s.invite)
+    watchShares()
+    reconcile(id)
+    if (capChanged) applyQuality()
+  })
+  inputAction = room.makeAction('input')
+  inputAction.onMessage((codes, { peerId: id }) => showInput(id, codes))
+  room.onPeerJoin(({ peerId: id }) => {
+    proven = true
+    letIn()
+    // Whoever connects gets our voice, so they show up at once, before they say who they are.
+    if (!people.has(id)) { people.set(id, { name: '', mic: false, deaf: false, voiceId: null, camId: null, screenId: null }); reconcile(id); cue('join') }
+    publish(id)
+    if (voice && !viaRelay(voice)) room.addStream(voice, { target: id })
+    if (cam && !viaRelay(cam)) { room.addStream(cam, { target: id }); setTimeout(applyQuality, 1000) }
+    if (screen && !viaRelay(screen)) { room.addStream(screen, { target: id }); setTimeout(applyQuality, 1000) }
+  })
+  chatAction = room.makeAction('chat')
+  chatAction.onMessage((m, { peerId: id }) => {
+    if (typeof m?.text !== 'string' || !m.text.trim()) return
+    addMessage(people.get(id)?.name || 'Alguém', m.text.slice(0, 2000))
+    if (!chatOpen) { unread++; paintChat(); cue('message'); tell(`${people.get(id)?.name || 'Alguém'} escreveu: ${m.text.slice(0, 200)}`) }
+  })
+  room.onPeerLeave(({ peerId: id }) => { if (people.has(id)) { cue('leave'); tell(`${people.get(id).name || 'Alguém'} saiu`) } drop(id) })
+  room.onPeerStream((stream, { peerId: id }) => { streams.set(stream.id, stream); reconcile(id) })
+  publish()
+  for (const s of [voice, cam, screen]) if (s && !(viaRelay(s) && shares[s.id])) send(s)
+}
+// leave() drops the room from Trystero's cache only when it finishes; joining earlier gets the dying room back.
+async function reconnect() {
+  toast('Procurando de novo…')
+  await room.leave()
+  clearRoom()
+  aloneSince = performance.now()
+  connect()
+}
+
+// The name under each icon never changes: what is on or off is told by the state, to the eye and to a screen reader.
+for (const [id, art, name] of [['mic', 'mic', 'Mudo'], ['deaf', 'deaf', 'Sem ouvir'], ['cam', 'cam', 'Câmera'], ['share', 'screen', 'Tela'], ['padKeys', 'keys', 'Teclado'],
+  ['padMouse', 'mouse', 'Mouse'], ['invite', 'link', 'Convidar'], ['settingsOpen', 'gear', 'Ajustes'], ['leave', 'leave', 'Sair']]) $(id).innerHTML = `${icon(art)}<span>${name}</span>`
+$('padKeys').onclick = () => togglePad('keys')
+$('padMouse').onclick = () => togglePad('mouse')
+$('mic').onclick = () => {
+  const wasDeaf = deaf
+  micWanted = deaf || !micWanted
+  deaf = false
+  applyAudio()
+  cue(wasDeaf ? 'deafOff' : micWanted ? 'micOn' : 'micOff')
+}
+$('deaf').onclick = () => { deaf = !deaf; applyAudio(); cue(deaf ? 'deafOn' : 'deafOff') }
+
+const keyName = code => code.replace(/^Key|^Digit/, '')
+function paintVoiceMode() {
+  $('voiceMode').value = voiceMode
+  $('pttKey').hidden = voiceMode !== 'ptt'
+  $('pttKey').textContent = choosingKey ? 'Aperte uma tecla…' : `Tecla ${keyName(pttKey)}`
+  $('pttHint').hidden = voiceMode !== 'ptt'
+  $('pttHint').textContent = `Segure ${keyName(pttKey)} pra falar`
+}
+$('voiceMode').append(new Option('Voz ativa', 'voz'), new Option('Apertar pra falar', 'ptt'))
+paintVoiceMode()
+$('voiceMode').onchange = e => {
+  e.target.blur()
+  voiceMode = e.target.value
+  localStorage.setItem('telinha:voiceMode', voiceMode)
+  paintVoiceMode()
+  openMic()
+}
+$('pttKey').onclick = e => {
+  e.currentTarget.blur()
+  choosingKey = true
+  toast('Aperte a tecla pra falar. Esc cancela.', 10000)
+  paintVoiceMode()
+}
+addEventListener('keydown', e => {
+  if (!room || !choosingKey) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  choosingKey = false
+  if (e.code !== 'Escape') {
+    pttKey = e.code
+    localStorage.setItem('telinha:pttKey', pttKey)
+    toast(`Segure ${keyName(pttKey)} pra falar`)
+  }
+  paintVoiceMode()
+  openMic()
+}, true)
+// A browser only sees keys while this tab has focus, so push-to-talk lets go when it loses it.
+const holdPtt = held => { if (pttHeld !== held) { pttHeld = held; openMic() } }
+const typing = e => e.target.matches?.('input:not([type=range]), select')
+addEventListener('keydown', e => { if (room && voiceMode === 'ptt' && e.code === pttKey && !typing(e)) { e.preventDefault(); holdPtt(true) } })
+addEventListener('keyup', e => { if (e.code === pttKey) holdPtt(false) })
+addEventListener('blur', () => holdPtt(false))
+for (const id of ['res', 'fps']) $(id).onchange = () => { localStorage.setItem(`telinha:${id}`, $(id).value); applyQuality() }
+// Android browsers have no screen capture for pages: there, the button explains and resolution and fps have no use.
+const canShare = typeof navigator.mediaDevices?.getDisplayMedia === 'function'
+$('res').hidden = $('fps').hidden = $('screenSettings').hidden = !canShare
+$('share').onclick = () => {
+  if (!canShare) return toast('Este navegador não deixa sites compartilharem a tela. No celular, dá pra assistir e falar; pra compartilhar, use um computador.', 6000)
+  if (screen) return stopScreen()
+  startScreen().catch(e => e.name !== 'NotAllowedError' && toast(`Não deu pra compartilhar: ${e.message}`, 5000))
+}
+// Chat travels over the same peer connections. There is no server, so whoever joins later
+// sees only what arrives after they are in.
+let chatAction, chatOpen = false, unread = 0
+const URL_RE = /(https?:\/\/[^\s<]+)/g
+function addMessage(name, text) {
+  const list = $('messages'), stick = list.scrollHeight - list.scrollTop - list.clientHeight < 40
+  const msg = h('<div class="msg"><b></b><time></time><p></p></div>')
+  msg.querySelector('b').textContent = name
+  msg.querySelector('time').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  const p = msg.querySelector('p')
+  for (const part of text.split(URL_RE)) {
+    p.append(URL_RE.test(part) ? Object.assign(document.createElement('a'), { href: part, textContent: part, target: '_blank', rel: 'noopener noreferrer' }) : part)
+    URL_RE.lastIndex = 0
+  }
+  list.append(msg)
+  if (stick) list.scrollTop = list.scrollHeight
+}
+function paintChat() {
+  $('call').classList.toggle('chatting', chatOpen)
+  $('chat').hidden = !chatOpen
+  $('chatToggle').setAttribute('aria-expanded', chatOpen)
+  $('chatToggle').innerHTML = `${icon('chat')}<span>Chat</span>${unread ? `<span class="badge">${unread}<span class="unseen"> ${unread === 1 ? 'nova' : 'novas'}</span></span>` : ''}`
+}
+function setChat(open) {
+  chatOpen = open
+  if (open) { unread = 0; setTimeout(() => $('chatInput').focus()) } else if ($('chat').contains(document.activeElement)) setTimeout(() => $('chatToggle').focus())
+  paintChat()
+}
+paintChat()
+$('chatToggle').onclick = () => setChat(!chatOpen)
+$('chatClose').onclick = () => setChat(false)
+$('chatForm').onsubmit = e => {
+  e.preventDefault()
+  const text = $('chatInput').value.trim()
+  if (!text || !room) return
+  chatAction.send({ text })
+  if (use) use.mensagens++
+  addMessage(`${people.get(selfId)?.name ?? ''} (você)`, text)
+  $('chatInput').value = ''
+}
+
+$('invite').onclick = async () => {
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) return navigator.share({ title: 'Telinha', text: 'Entra na minha sala da Telinha', url: location.href }).catch(() => {})
+  await navigator.clipboard.writeText(location.href).then(() => toast('Convite copiado'), () => toast('Não deu pra copiar. Copie o endereço lá em cima, na barra do navegador.', 6000))
+}
+// == Anonymous use ==
+// Every 10 seconds inside a room, what is on gets 10 more seconds. A report goes every 10 minutes and when the page
+// is hidden or goes away, each with only what is new. Its id is random, for this tab in this room only.
+const USE = 'telinha:uso', USE_TICK = Number(new URLSearchParams(location.search).get('usoTick') ?? 10), USE_EVERY_MS = 10 * 60000
+let use = null
+const fresh = () => ({ sala: 0, voz: 0, camera: 0, tela: 0, teclado: 0, mouse: 0, efeito: 0, pessoas: 0, mensagens: 0 })
+$('counting').checked = localStorage.getItem('telinha:contar') !== 'nao'
+$('counting').onchange = () => localStorage.setItem('telinha:contar', $('counting').checked ? 'sim' : 'nao')
+function startUse() {
+  if (use) return
+  const was = JSON.parse(sessionStorage.getItem(USE))
+  const again = was?.code === code && Date.now() - was.at < RESUME_MS
+  use = { id: again ? was.id : crypto.randomUUID().replaceAll('-', ''), nova: !again, sent: Date.now(), ...fresh() }
+}
+function reportUse() {
+  if (!use || !use.nova && !use.sala) return
+  const { id, nova, sent, ...rest } = use
+  Object.assign(use, fresh(), { nova: false, sent: Date.now() })
+  if (!SFU_URL || !$('counting').checked) return
+  const body = { id, nova, ...rest, papel: madeHere ? 'criou' : 'entrou', modo: relay?.all ? 'tudo' : relay ? 'tela' : 'direto',
+    protecao: rules.password && rules.approval ? 'ambas' : rules.password ? 'senha' : rules.approval ? 'aprovacao' : 'aberta',
+    aparelho: matchMedia('(pointer: coarse)').matches ? 'celular' : 'computador' }
+  fetch(`${SFU_URL}/uso`, { method: 'POST', body: JSON.stringify(body), keepalive: true }).catch(() => {})
+}
+setInterval(() => {
+  if (!use || !inside) return
+  const talking = transmitting()
+  for (const [k, on] of Object.entries({ sala: true, voz: talking, camera: cam, tela: screen, teclado: screen && pads.keys && helper, mouse: screen && pads.mouse && helper, efeito: talking && effect !== 'normal' })) if (on) use[k] += USE_TICK
+  use.pessoas = Math.max(use.pessoas, people.size)
+  if (Date.now() - use.sent >= USE_EVERY_MS) reportUse()
+}, USE_TICK * 1000)
+document.addEventListener('visibilitychange', () => { if (document.hidden) reportUse() })
+addEventListener('pagehide', () => {
+  reportUse()
+  if (use) sessionStorage.setItem(USE, JSON.stringify({ id: use.id, code, at: Date.now() }))
+})
+
+$('leave').onclick = async () => {
+  closeMic()
+  if (!madeHere) pass = null
+  if (relay?.host) await Promise.race([relay.close().catch(() => {}), new Promise(r => setTimeout(r, 1500))])
+  relay = null
+  location.reload()
+}
+addEventListener('keydown', e => {
+  if (!room || !e.ctrlKey || !e.shiftKey) return
+  const id = { KeyM: 'mic', KeyD: 'deaf' }[e.code]
+  if (id) { e.preventDefault(); $(id).click() }
+})
+
+// A new version never reloads the page by itself: a bar offers it, and the click comes back to this room.
+const CHECK_MS = Number(new URLSearchParams(location.search).get('checkMs') ?? 60000)
+const LATER_MS = 30 * 60000
+let updateReady = false, laterUntil = 0, shareAgain = false, muffled = false
+async function lookForUpdate() {
+  if (!VERSION || !room) return
+  if (updateReady) return paintNews()
+  const { v, sha } = await (await fetch('versao.json', { cache: 'no-store' })).json()
+  if (v === VERSION) return
+  // GitHub's cache ignores the ?v= and may still hand out an old file under the new address, so the
+  // content decides. 'reload' also leaves the new files in this browser's cache.
+  const files = await Promise.all(['./', `relay.js?v=${v}`, `trystero.js?v=${v}`].map(f => fetch(f, { cache: 'reload' }).then(r => r.blob())))
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await new Blob(files).arrayBuffer()))
+  updateReady = [...sum].map(b => b.toString(16).padStart(2, '0')).join('') === sha
+  paintNews()
+}
+const tryUpdate = () => lookForUpdate().catch(() => {})
+setInterval(tryUpdate, CHECK_MS)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tryUpdate() })
+
+function paintNews() {
+  const [text, yes, onYes, no, onNo] = muffled ? ['O navegador segurou o som até você clicar.', 'Ouvir a sala', () => {}]
+    : shareAgain ? ['Você estava mostrando a tela.', 'Compartilhar de novo', () => $('share').click(), 'Agora não', () => { shareAgain = false }]
+    : updateReady && performance.now() >= laterUntil ? [`Saiu uma versão nova. ${relay?.host ? 'A sala espera você por até 1 minuto.' : 'Você volta direto pra esta sala.'}${screen ? ' Sua tela para, e você compartilha de novo.' : ''}`,
+      'Atualizar', update, 'Depois', () => { laterUntil = performance.now() + LATER_MS }] : []
+  $('news').hidden = !text
+  if (!text) return
+  $('news').firstChild.textContent = text
+  $('newsYes').textContent = yes
+  $('newsYes').onclick = onYes
+  $('newsNo').hidden = !no
+  $('newsNo').textContent = no ?? ''
+  $('newsNo').onclick = () => { onNo(); paintNews() }
+}
+
+// What the next load needs to come back as the same person. The host's token is in here, the key never is.
+const RESUME = 'telinha:resume', RESUME_MS = 10 * 60000
+function update() {
+  sessionStorage.setItem(RESUME, JSON.stringify({
+    code, at: Date.now(), name: myState().name, voice: Boolean(voice), micId, micWanted, deaf, voiceMode, cam: Boolean(cam), screen: Boolean(screen) || shareAgain,
+    host: relay?.host ? relay.token : null, spent: $('uCf').textContent, chat: $('messages').innerHTML, chatOpen,
+  }))
+  removeEventListener('beforeunload', warnHost)
+  location.reload()
+}
+async function resume(was) {
+  if (ready) await ready
+  $('name').value = was.name
+  ;({ micId, micWanted, deaf, voiceMode, screen: shareAgain } = was)
+  paintVoiceMode()
+  $('uCf').textContent = was.spent
+  $('messages').innerHTML = was.chat
+  setChat(was.chatOpen)
+  audioCtx = new AudioContext()
+  if (speakerId) audioCtx.setSinkId?.(speakerId).catch(() => {})
+  // Into the room before the mic: the browser may ask for it again, and the host has a minute to be back.
+  toast('Atualizado. Voltando pra sala…', 4000)
+  enter(was.host ?? invite)
+  setTimeout(() => relay && !relay.ready && toast('Ainda não deu pra voltar pra Cloudflare. Tentando de novo…', 8000), 10000)
+  if (was.voice) {
+    await useMic()
+    applyAudio()
+    if (voice) send(voice)
+    else toast('O navegador não devolveu o microfone: você está só ouvindo.', 6000)
+  }
+  if (was.cam) tryCam()
+  // Some browsers hold the sound of a page nobody clicked yet, and a reload counts as a new page.
+  await Promise.race([audioCtx.resume(), new Promise(r => setTimeout(r, 1500))])
+  muffled = audioCtx.state !== 'running'
+  if (muffled) addEventListener('click', () => {
+    muffled = false
+    audioCtx.resume()
+    for (const el of document.querySelectorAll('audio, video')) if (el.srcObject && el.paused) el.play().catch(() => {})
+    paintNews()
+  }, { once: true })
+  paintNews()
+}
+const was = JSON.parse(sessionStorage.getItem(RESUME))
+sessionStorage.removeItem(RESUME)
+const note = broken ? 'Este link está incompleto ou foi alterado. Peça outro pra quem mandou.' : sessionStorage.getItem(NOTE)
+sessionStorage.removeItem(NOTE)
+if (note) {
+  $('lobbyError').textContent = note
+  $('lobbyError').hidden = false
+  $(rules.password && !saved?.secret ? 'password' : 'join').focus()
+}
+if (broken) $('join').disabled = true
+else if (was?.code === code && Date.now() - was.at < RESUME_MS && (!rules.password || saved?.secret)) resume(was)
+</script>
+</body>
+</html>
